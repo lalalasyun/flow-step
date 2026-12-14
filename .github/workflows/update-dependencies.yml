@@ -1,0 +1,80 @@
+name: Update Dependencies
+
+on:
+  schedule:
+    # Monday 09:00 JST (Monday 00:00 UTC).
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-dependencies.yml"
+
+permissions: {}
+
+concurrency:
+  group: flowstep-update-dependencies
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'lalalasyun/flow-step' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      # Hold newly published versions for three days in routine updates.
+      npm_config_minimum_release_age: "4320"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@68f39c78aaf39be468cabd2afb09c162574c84af # v1.21.2
+        with:
+          node-version: "24"
+          run-install: false
+          cache: false
+      - name: Confirm project toolchain
+        run: |
+          node --version
+          pnpm --version
+          vp --version
+          test "$(pnpm --version)" = "10.24.0"
+          test "$(pnpm config get minimum-release-age)" = "4320"
+      - name: Update and verify dependencies
+        uses: pnpm/update@5bd0720faaf9d3a74c4f8363b069a602a532ac4b # v0.1.1
+        with:
+          base: main
+          branch: chore/update-dependencies
+          update-deps: ranges
+          refresh-lockfile: false
+          update-pnpm: false
+          node: false
+          github-actions: false
+          changesets: false
+          # Upgrade the SDK and its packaging tools together, and migrate Vite+
+          # as a coordinated manual change; keep the current release baseline.
+          exclude: "@evenrealities/* vite-plus effect valibot"
+          pr-title: "chore: update dependencies"
+          pr-body: |
+            Automated compatible dependency updates via pnpm/update.
+            The updater runs the FlowStep validation commands before opening
+            this PR. Review the diff and approve/run the regular FlowStep CI
+            before merging. No automatic merge or release.
+          verify: |
+            set -euo pipefail
+            vp install --frozen-lockfile
+            vp fmt package.json
+            vp check
+            vp run typecheck
+            vp test
+            vp exec playwright install --with-deps chromium
+            vp run e2e
+            vp run build
+            vp run package
+            # Do not let an install/build side effect add unrelated changes to
+            # the generated PR. Build artifacts are ignored by the repository.
+            git diff --exit-code HEAD -- . ':!package.json' ':!pnpm-lock.yaml'
+            test -z "$(git ls-files --others --exclude-standard)"

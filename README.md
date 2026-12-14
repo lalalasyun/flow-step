@@ -35,6 +35,10 @@ vp run package
 
 The last command creates `flowstep.ehpk`. Packaging is local; publishing and contest submission require the developer portal.
 
+## Dependency maintenance
+
+[pnpm/update](https://github.com/pnpm/update) runs routine dependency updates; Dependabot remains responsible for security fixes and GitHub Actions updates. See [dependency update policy](docs/dependencies.md) for scheduling, version constraints and required GitHub settings.
+
 ## Architecture
 
 React and shadcn-style components are the phone presentation. Even Hub SDK is the G2/R1 adapter. A single Effect runtime owns the routine engine, typed errors, Clock and SubscriptionRef; a one-permit Semaphore serializes all mutations. Valibot is the single source of input and persisted-data schemas. SDK storage is the only production data store.
