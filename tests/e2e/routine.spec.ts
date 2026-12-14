@@ -44,20 +44,19 @@ test("embedded phone UI declares fixed scale and focus-safe fields", async ({ pa
   );
   const fields = page.locator("input, select, textarea");
   for (const field of await fields.all()) {
-    expect(
-      await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-    ).toBeGreaterThanOrEqual(16);
+    const size = await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeGreaterThanOrEqual(16);
   }
-  expect(
-    await page.evaluate(() => getComputedStyle(document.documentElement).touchAction),
-  ).toBe("pan-x pan-y");
-  expect(
-    await page.evaluate(() => {
-      const event = new Event("gesturestart", { bubbles: true, cancelable: true });
-      document.dispatchEvent(event);
-      return event.defaultPrevented;
-    }),
-  ).toBe(true);
+  const action = await page.evaluate(() => {
+    return getComputedStyle(document.documentElement).touchAction;
+  });
+  expect(action).toBe("pan-x pan-y");
+  const prevented = await page.evaluate(() => {
+    const event = new Event("gesturestart", { bubbles: true, cancelable: true });
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
   await page.getByLabel("Routine name").fill("Focus-safe input");
   await expect(page.getByLabel("Routine name")).toHaveValue("Focus-safe input");
 });
