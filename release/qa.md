@@ -1,0 +1,32 @@
+# Release acceptance — evidence required
+
+Record exact GHCR digest, app version, SDK, CLI, simulator, phone OS, Even App, G2 firmware, R1 firmware, tester, date and result. All rows start NOT RUN unless actual evidence is attached.
+
+| ID | Mode | Procedure / pass condition |
+| --- | --- | --- |
+| S01 | Simulator | Clean launch: setup instruction visible, no blank framebuffer or boot errors. |
+| S02 | Simulator | Save Morning and Work templates on phone; scroll, start, advance, pause/resume, complete. Capture actual framebuffer screenshots. |
+| S03 | Simulator | Root double click displays native confirmation; capture evidence. |
+| L01 | Local | QR on LAN, test R1 and G2 taps, scrolling, Japanese titles, input focus and pinch controls. |
+| P01 | Private | Install exact EHPK, no dev server, no permission prompt, create routine, exit and relaunch, verify storage. |
+| B01 | Beta | Active tester installs promoted build; launch from glasses with phone locked. |
+| B02 | Beta | Start a 6-minute step, lock phone 5 minutes; observe countdown during lock and finish while locked. Resume-only catch-up is NOT a pass. |
+| B03 | Beta | Complete routine with G2/R1 alone while locked; pause/resume, idle 2 minutes, switch phone apps and re-lock. |
+| B04 | Beta | Root double tap, cancel then confirm; phone WebView closes; Conversate launches without reboot. |
+| B05 | Beta | Offline mode, reconnect, restart, data retention, reset and corrupt storage recovery. |
+| B06 | Beta | EN/JA, long titles, legibility, normal scrolling and input focus; no boot errors. |
+| B07 | Beta | Verify storage capacity, confidentiality and host backup behavior; review privacy obligations. |
+| P02 | Portal | Manifest/package ID check, developer information, icon layers, screenshots, permission info, privacy URL, localized release notes. |
+
+Widgets, notifications and permission denial are not applicable: no such capability is declared.
+
+## Execution order
+
+1. Frozen install, formal CI, GHCR digest and checksum.
+2. Simulator: start dev server with vp dev; in another terminal run vp run simulator -- http://localhost:5173 --automation-port 9898. Use a clean simulator profile and synthetic routines. Capture via screenshot button or GET /api/screenshot/glasses. Inspect console.
+3. Local: vp run qr -- --url http://YOUR-LAN-IP:5173. Scan in Developer Mode.
+4. Private: upload the exact GHCR EHPK to portal Builds, install from developer section. No credentials in repository.
+5. Beta: invite own account in Testing group, accept invitation, verify Active; change Private tag to Beta; install from Me > Beta tester.
+6. Only after all applicable checks pass, complete listing and submit via Public tag. Register Routines challenge submission separately. After approval publish and verify public listing before 2026-12-21 01:00 JST (exclusive; reconfirm rules).
+
+Official references: https://hub.evenrealities.com/docs/ship/app-submission and https://hub.evenrealities.com/docs/test/beta-testing.
