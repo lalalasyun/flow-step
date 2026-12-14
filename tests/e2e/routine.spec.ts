@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("create, run, reload, complete and clear a routine in preview", async ({ page }) => {
   await page.goto("/?preview=1");
-  await expect(page.getByText("Browser preview — not connected to G2", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("Browser preview — not connected to G2", { exact: false }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "New routine" }).click();
   await page.getByLabel("Routine name").fill("Test morning");
   await page.getByLabel("Step 1", { exact: true }).fill("Prepare bag");

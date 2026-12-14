@@ -10,9 +10,21 @@ import { copy } from "./i18n";
 import { formatRemaining, glassesText } from "./infrastructure/glasses";
 
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
-const blank = (): Routine => ({ id: newId(), name: "", steps: [{ id: newId(), title: "", seconds: null }] });
+const blank = (): Routine => ({
+  id: newId(),
+  name: "",
+  steps: [{ id: newId(), title: "", seconds: null }],
+});
 
-export function App({ controller, preview, deviceError }: { controller: Controller; preview: boolean; deviceError: string }) {
+export function App({
+  controller,
+  preview,
+  deviceError,
+}: {
+  controller: Controller;
+  preview: boolean;
+  deviceError: string;
+}) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const t = copy[state.language];
   const [draft, setDraft] = useState<Routine | null>(null);
@@ -20,34 +32,56 @@ export function App({ controller, preview, deviceError }: { controller: Controll
   const [pending, setPending] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [templates, setTemplates] = useState(() => makeTemplates(state.language));
-  useEffect(() => { setTemplates(makeTemplates(state.language)); document.documentElement.lang = state.language; }, [state.language]);
+  useEffect(() => {
+    setTemplates(makeTemplates(state.language));
+    document.documentElement.lang = state.language;
+  }, [state.language]);
   useEffect(() => {
     const update = () => setNow(Date.now());
     const interval = setInterval(update, 1000);
     document.addEventListener("visibilitychange", update);
-    return () => { clearInterval(interval); document.removeEventListener("visibilitychange", update); };
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
 
   const send = async (command: Command) => {
-    setError(""); setPending(true);
-    try { await controller.dispatch(command); return true; }
-    catch { setError(t.invalid); return false; }
-    finally { setPending(false); }
+    setError("");
+    setPending(true);
+    try {
+      await controller.dispatch(command);
+      return true;
+    } catch {
+      setError(t.invalid);
+      return false;
+    } finally {
+      setPending(false);
+    }
   };
   const a = state.active;
   const timer = a ? formatRemaining(remaining(a, now)) : "";
   const save = async () => {
     const parsed = v.safeParse(RoutineSchema, draft);
-    if (!parsed.success) { setError(t.invalid); return; }
+    if (!parsed.success) {
+      setError(t.invalid);
+      return;
+    }
     if (await send({ type: "save", routine: parsed.output })) setDraft(null);
   };
   const updateStep = (index: number, change: Partial<Routine["steps"][number]>) =>
-    setDraft((old) => old ? { ...old, steps: old.steps.map((s, i) => i === index ? { ...s, ...change } : s) } : old);
-  const move = (index: number, delta: number) => setDraft((old) => {
-    if (!old || index + delta < 0 || index + delta >= old.steps.length) return old;
-    const steps = [...old.steps]; [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
-    return { ...old, steps };
-  });
+    setDraft((old) =>
+      old
+        ? { ...old, steps: old.steps.map((s, i) => (i === index ? { ...s, ...change } : s)) }
+        : old,
+    );
+  const move = (index: number, delta: number) =>
+    setDraft((old) => {
+      if (!old || index + delta < 0 || index + delta >= old.steps.length) return old;
+      const steps = [...old.steps];
+      [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
+      return { ...old, steps };
+    });
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-8">
@@ -57,69 +91,295 @@ export function App({ controller, preview, deviceError }: { controller: Controll
           <h1 className="mt-2 text-4xl font-bold tracking-tight">FlowStep</h1>
           <p className="mt-1 text-muted-foreground">{t.tagline}</p>
         </div>
-        <select aria-label="Language" className="rounded-lg border border-border bg-white p-2" value={state.language}
-          disabled={pending} onChange={(e) => { void send({ type: "language", language: e.target.value === "ja" ? "ja" : "en" }); }}>
-          <option value="en">EN</option><option value="ja">日本語</option>
+        <select
+          aria-label="Language"
+          className="rounded-lg border border-border bg-white p-2"
+          value={state.language}
+          disabled={pending}
+          onChange={(e) => {
+            void send({ type: "language", language: e.target.value === "ja" ? "ja" : "en" });
+          }}
+        >
+          <option value="en">EN</option>
+          <option value="ja">日本語</option>
         </select>
       </header>
-      <p className="text-xs text-muted-foreground">{preview ? t.preview : t.connected} · {t.saved}</p>
-      {(error || deviceError) && <p role="alert" className="rounded-lg border border-destructive bg-white p-3 text-destructive">{error || deviceError}</p>}
-      {a && <Card className="border-0 bg-[#142d21] text-white">
-        <div className="flex items-center justify-between text-xs tracking-wider text-green-200"><span>{t.active} · {a.routine.name}</span><span>{a.index + 1}/{a.routine.steps.length}</span></div>
-        <div className="my-5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-green-300" style={{ width: ((a.index + 1) / a.routine.steps.length * 100) + "%" }} /></div>
-        <h2 className="break-words text-2xl font-semibold">{a.routine.steps[a.index].title}</h2>
-        <p className="my-3 text-4xl font-light tabular-nums">{timer || <span className="text-sm text-green-200">{t.untimed}</span>}</p>
-        {timer === "00:00" && <p className="mb-3 text-green-200">{t.done}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button className="bg-white text-[#142d21]" disabled={pending || a.status === "paused"} onClick={() => { void send({ type: "next", expected: token(a) }); }}>{t.next}</Button>
-          <Button variant="outline" disabled={pending} onClick={() => { void send({ type: "togglePause", expected: token(a) }); }}>{a.status === "paused" ? t.resume : t.pause}</Button>
-          <Button variant="ghost" className="text-green-200" disabled={pending} onClick={() => { if (confirm(t.cancelConfirm)) void send({ type: "cancel", expected: token(a) }); }}>{t.finish}</Button>
-        </div>
-      </Card>}
+      <p className="text-xs text-muted-foreground">
+        {preview ? t.preview : t.connected} · {t.saved}
+      </p>
+      {(error || deviceError) && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive bg-white p-3 text-destructive"
+        >
+          {error || deviceError}
+        </p>
+      )}
+      {a && (
+        <Card className="border-0 bg-[#142d21] text-white">
+          <div className="flex items-center justify-between text-xs tracking-wider text-green-200">
+            <span>
+              {t.active} · {a.routine.name}
+            </span>
+            <span>
+              {a.index + 1}/{a.routine.steps.length}
+            </span>
+          </div>
+          <div className="my-5 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div
+              className="h-full bg-green-300"
+              style={{ width: ((a.index + 1) / a.routine.steps.length) * 100 + "%" }}
+            />
+          </div>
+          <h2 className="break-words text-2xl font-semibold">{a.routine.steps[a.index].title}</h2>
+          <p className="my-3 text-4xl font-light tabular-nums">
+            {timer || <span className="text-sm text-green-200">{t.untimed}</span>}
+          </p>
+          {timer === "00:00" && <p className="mb-3 text-green-200">{t.done}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="bg-white text-[#142d21]"
+              disabled={pending || a.status === "paused"}
+              onClick={() => {
+                void send({ type: "next", expected: token(a) });
+              }}
+            >
+              {t.next}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                void send({ type: "togglePause", expected: token(a) });
+              }}
+            >
+              {a.status === "paused" ? t.resume : t.pause}
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-green-200"
+              disabled={pending}
+              onClick={() => {
+                if (confirm(t.cancelConfirm)) void send({ type: "cancel", expected: token(a) });
+              }}
+            >
+              {t.finish}
+            </Button>
+          </div>
+        </Card>
+      )}
       <Card>
-        <div className="mb-4 flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t.routines}</h2><Button disabled={pending || state.routines.length >= 30} onClick={() => setDraft(blank())}>{t.add}</Button></div>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{t.routines}</h2>
+          <Button
+            disabled={pending || state.routines.length >= 30}
+            onClick={() => setDraft(blank())}
+          >
+            {t.add}
+          </Button>
+        </div>
         {state.routines.length === 0 && <p className="text-sm text-muted-foreground">{t.empty}</p>}
         <div className="divide-y divide-border">
-          {state.routines.map((r) => <article key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{r.name}</h3><p className="text-xs text-muted-foreground">{r.steps.length} · {r.steps.map((s) => s.title).join(" → ").slice(0, 80)}</p></div>
-            <div className="flex gap-1">
-              <Button variant="outline" disabled={pending || !!a} onClick={() => { void send({ type: "start", routineId: r.id, sessionId: newId() }); }}>{t.start}</Button>
-              <Button variant="ghost" disabled={pending} onClick={() => setDraft({ ...r, steps: r.steps.map((s) => ({ ...s })) })}>{t.edit}</Button>
-              <Button variant="ghost" disabled={pending || a?.routine.id === r.id} onClick={() => { if (confirm(t.deleteConfirm)) void send({ type: "delete", id: r.id }); }}>{t.remove}</Button>
-            </div>
-          </article>)}
+          {state.routines.map((r) => (
+            <article key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words font-semibold">{r.name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {r.steps.length} ·{" "}
+                  {r.steps
+                    .map((s) => s.title)
+                    .join(" → ")
+                    .slice(0, 80)}
+                </p>
+              </div>
+              <div className="flex gap-1">
+                <Button
+                  variant="outline"
+                  disabled={pending || !!a}
+                  onClick={() => {
+                    void send({ type: "start", routineId: r.id, sessionId: newId() });
+                  }}
+                >
+                  {t.start}
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => setDraft({ ...r, steps: r.steps.map((s) => ({ ...s })) })}
+                >
+                  {t.edit}
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={pending || a?.routine.id === r.id}
+                  onClick={() => {
+                    if (confirm(t.deleteConfirm)) void send({ type: "delete", id: r.id });
+                  }}
+                >
+                  {t.remove}
+                </Button>
+              </div>
+            </article>
+          ))}
         </div>
       </Card>
-      {draft && <Card>
-        <h2 className="mb-4 text-lg font-semibold">{t.edit}</h2>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <label className="block text-sm font-medium">{t.name}<input className={field} required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-          {draft.steps.map((s, i) => <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
-            <label className="block text-sm">{t.step} {i + 1}<input className={field} required maxLength={60} value={s.title} onChange={(e) => updateStep(i, { title: e.target.value })} /></label>
-            <label className="block text-sm">{t.seconds}<input className={field} type="number" min={1} max={86400} step={1} value={s.seconds ?? ""} onChange={(e) => updateStep(i, { seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>
-            <div className="flex flex-wrap gap-1">
-              <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>{t.moveUp}</Button>
-              <Button variant="outline" disabled={i === draft.steps.length - 1} onClick={() => move(i, 1)}>{t.moveDown}</Button>
-              <Button variant="ghost" disabled={draft.steps.length === 1} onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, j) => i !== j) })}>{t.remove}</Button>
+      {draft && (
+        <Card>
+          <h2 className="mb-4 text-lg font-semibold">{t.edit}</h2>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <label className="block text-sm font-medium">
+              {t.name}
+              <input
+                className={field}
+                required
+                maxLength={60}
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </label>
+            {draft.steps.map((s, i) => (
+              <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
+                <label className="block text-sm">
+                  {t.step} {i + 1}
+                  <input
+                    className={field}
+                    required
+                    maxLength={60}
+                    value={s.title}
+                    onChange={(e) => updateStep(i, { title: e.target.value })}
+                  />
+                </label>
+                <label className="block text-sm">
+                  {t.seconds}
+                  <input
+                    className={field}
+                    type="number"
+                    min={1}
+                    max={86400}
+                    step={1}
+                    value={s.seconds ?? ""}
+                    onChange={(e) =>
+                      updateStep(i, {
+                        seconds: e.target.value === "" ? null : Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
+                    {t.moveUp}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={i === draft.steps.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    {t.moveDown}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={draft.steps.length === 1}
+                    onClick={() =>
+                      setDraft({ ...draft, steps: draft.steps.filter((_, j) => i !== j) })
+                    }
+                  >
+                    {t.remove}
+                  </Button>
+                </div>
+              </div>
+            ))}
+            <Button
+              variant="outline"
+              disabled={draft.steps.length >= 20}
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  steps: [...draft.steps, { id: newId(), title: "", seconds: null }],
+                })
+              }
+            >
+              {t.addStep}
+            </Button>
+            <div className="flex gap-2">
+              <Button type="submit" disabled={pending}>
+                {t.save}
+              </Button>
+              <Button variant="ghost" onClick={() => setDraft(null)}>
+                {t.cancel}
+              </Button>
             </div>
-          </div>)}
-          <Button variant="outline" disabled={draft.steps.length >= 20} onClick={() => setDraft({ ...draft, steps: [...draft.steps, { id: newId(), title: "", seconds: null }] })}>{t.addStep}</Button>
-          <div className="flex gap-2"><Button type="submit" disabled={pending}>{t.save}</Button><Button variant="ghost" onClick={() => setDraft(null)}>{t.cancel}</Button></div>
-        </form>
-        <p className="mt-3 text-xs text-muted-foreground">{t.limit}</p>
-      </Card>}
-      <Card><h2 className="mb-3 text-lg font-semibold">{t.templates}</h2><div className="flex flex-wrap gap-2">
-        {templates.map((r) => <Button key={r.id} variant="outline" onClick={() => setDraft({ ...r, id: newId(), steps: r.steps.map((s) => ({ ...s, id: newId() })) })} disabled={pending || state.routines.length >= 30}>{r.name}</Button>)}
-      </div></Card>
-      {preview && <Card className="bg-[#101b16] text-green-300"><h2 className="text-xs tracking-widest">G2 PREVIEW</h2><pre className="mt-3 whitespace-pre-wrap font-mono text-sm">{glassesText(state, 0, now)}</pre></Card>}
-      <Card><h2 className="mb-3 text-lg font-semibold">{t.history}</h2>
-        {state.history.length === 0 ? <p className="text-sm text-muted-foreground">{t.noHistory}</p> : <ul className="divide-y divide-border">
-          {state.history.slice(0, 10).map((h) => <li className="flex justify-between gap-2 py-2 text-sm" key={h.id}><span>{h.name} · {t[h.outcome]}</span><time>{new Date(h.finishedAt).toLocaleString(state.language)}</time></li>)}
-        </ul>}
+          </form>
+          <p className="mt-3 text-xs text-muted-foreground">{t.limit}</p>
+        </Card>
+      )}
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">{t.templates}</h2>
+        <div className="flex flex-wrap gap-2">
+          {templates.map((r) => (
+            <Button
+              key={r.id}
+              variant="outline"
+              onClick={() =>
+                setDraft({ ...r, id: newId(), steps: r.steps.map((s) => ({ ...s, id: newId() })) })
+              }
+              disabled={pending || state.routines.length >= 30}
+            >
+              {r.name}
+            </Button>
+          ))}
+        </div>
       </Card>
-      <Card><h2 className="mb-3 text-lg font-semibold">{t.settings}</h2><p className="mb-4 text-sm text-muted-foreground">{t.info}</p>
-        <Button variant="destructive" disabled={pending} onClick={() => { if (confirm(t.clearConfirm)) { void send({ type: "clear" }).then((ok) => { if (ok) setDraft(null); }); } }}>{t.clear}</Button>
-        <div className="mt-5 flex flex-wrap gap-4 text-sm underline"><a href="./privacy.html">{t.privacy}</a><a href="./third-party-notices.txt">{t.notices}</a></div>
+      {preview && (
+        <Card className="bg-[#101b16] text-green-300">
+          <h2 className="text-xs tracking-widest">G2 PREVIEW</h2>
+          <pre className="mt-3 whitespace-pre-wrap font-mono text-sm">
+            {glassesText(state, 0, now)}
+          </pre>
+        </Card>
+      )}
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">{t.history}</h2>
+        {state.history.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t.noHistory}</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {state.history.slice(0, 10).map((h) => (
+              <li className="flex justify-between gap-2 py-2 text-sm" key={h.id}>
+                <span>
+                  {h.name} · {t[h.outcome]}
+                </span>
+                <time>{new Date(h.finishedAt).toLocaleString(state.language)}</time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">{t.settings}</h2>
+        <p className="mb-4 text-sm text-muted-foreground">{t.info}</p>
+        <Button
+          variant="destructive"
+          disabled={pending}
+          onClick={() => {
+            if (confirm(t.clearConfirm)) {
+              void send({ type: "clear" }).then((ok) => {
+                if (ok) setDraft(null);
+              });
+            }
+          }}
+        >
+          {t.clear}
+        </Button>
+        <div className="mt-5 flex flex-wrap gap-4 text-sm underline">
+          <a href="./privacy.html">{t.privacy}</a>
+          <a href="./third-party-notices.txt">{t.notices}</a>
+        </div>
       </Card>
     </main>
   );

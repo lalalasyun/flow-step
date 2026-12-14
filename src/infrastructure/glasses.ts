@@ -1,6 +1,9 @@
 import {
-  CreateStartUpPageContainer, OsEventTypeList, RebuildPageContainer,
-  TextContainerProperty, waitForEvenAppBridge,
+  CreateStartUpPageContainer,
+  OsEventTypeList,
+  RebuildPageContainer,
+  TextContainerProperty,
+  waitForEvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import type { Controller } from "../application/controller";
 import { newId, type Snapshot } from "../domain/model";
@@ -38,7 +41,13 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
       a.routine.steps[a.index].title,
       time ? time + (time === "00:00" ? (ja ? "  時間です" : "  Time is up") : "") : "",
       "",
-      a.status === "paused" ? (ja ? "中断中 · タップで再開" : "Paused · Tap to resume") : (ja ? "タップで完了" : "Tap to complete"),
+      a.status === "paused"
+        ? ja
+          ? "中断中 · タップで再開"
+          : "Paused · Tap to resume"
+        : ja
+          ? "タップで完了"
+          : "Tap to complete",
       ja ? "下へスクロール：中断 / 再開" : "Scroll down: pause / resume",
     ].join("\n");
   }
@@ -46,15 +55,27 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
   return [
     "FLOWSTEP",
     "",
-    routine ? shorten(routine.name) : (ja ? "スマホで手順を追加" : "Add a routine on your phone"),
-    routine ? (selected + 1) + "/" + s.routines.length + "   ·   " + routine.steps.length + (ja ? " ステップ" : " steps") : "",
+    routine ? shorten(routine.name) : ja ? "スマホで手順を追加" : "Add a routine on your phone",
+    routine
+      ? selected +
+        1 +
+        "/" +
+        s.routines.length +
+        "   ·   " +
+        routine.steps.length +
+        (ja ? " ステップ" : " steps")
+      : "",
     "",
     routine ? (ja ? "タップで開始" : "Tap to start") : "",
     routine ? (ja ? "スクロールで選択" : "Scroll to select") : "",
   ].join("\n");
 }
 
-export async function attachGlasses(bridge: Bridge, controller: Controller, report: (error: string) => void) {
+export async function attachGlasses(
+  bridge: Bridge,
+  controller: Controller,
+  report: (error: string) => void,
+) {
   let selection = 0;
   let displayed = controller.getSnapshot();
   let displayedSelection = 0;
@@ -65,19 +86,33 @@ export async function attachGlasses(bridge: Bridge, controller: Controller, repo
   let lastTap = 0;
   const page = (content: string) => ({
     containerTotalNum: 1,
-    textObject: [new TextContainerProperty({
-      containerID: 1, containerName: "flow", xPosition: 0, yPosition: 0,
-      width: 576, height: 288, paddingLength: 8, borderWidth: 0,
-      content, isEventCapture: 1,
-    })],
+    textObject: [
+      new TextContainerProperty({
+        containerID: 1,
+        containerName: "flow",
+        xPosition: 0,
+        yPosition: 0,
+        width: 576,
+        height: 288,
+        paddingLength: 8,
+        borderWidth: 0,
+        content,
+        isEventCapture: 1,
+      }),
+    ],
   });
   shown = glassesText(displayed, selection, Date.now());
-  if (await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page(shown))) !== 0) {
+  if (
+    (await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page(shown)))) !== 0
+  ) {
     throw new Error("G2 startup failed; reopen FlowStep");
   }
   const render = async () => {
     if (closed) return;
-    if (busy) { dirty = true; return; }
+    if (busy) {
+      dirty = true;
+      return;
+    }
     busy = true;
     try {
       do {
@@ -102,20 +137,30 @@ export async function attachGlasses(bridge: Bridge, controller: Controller, repo
       busy = false;
     }
   };
-  const unsubscribeState = controller.subscribe(() => { void render(); });
+  const unsubscribeState = controller.subscribe(() => {
+    void render();
+  });
   let commandPending = false;
   const unsubscribeEvents = bridge.onEvenHubEvent((event) => {
     const textEvent = event.textEvent;
     const kind = textEvent?.eventType ?? event.sysEvent?.eventType;
-    if (kind === OsEventTypeList.FOREGROUND_ENTER_EVENT) { void render(); return; }
+    if (kind === OsEventTypeList.FOREGROUND_ENTER_EVENT) {
+      void render();
+      return;
+    }
     if (!textEvent && kind === undefined) return;
     if (busy || commandPending || closed) return;
     const a = displayed.active;
     let command: Command | undefined;
     if (kind === OsEventTypeList.SCROLL_TOP_EVENT || kind === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
       if (!a) {
-        selection = Math.max(0, Math.min(displayed.routines.length - 1,
-          displayedSelection + (kind === OsEventTypeList.SCROLL_TOP_EVENT ? -1 : 1)));
+        selection = Math.max(
+          0,
+          Math.min(
+            displayed.routines.length - 1,
+            displayedSelection + (kind === OsEventTypeList.SCROLL_TOP_EVENT ? -1 : 1),
+          ),
+        );
         void render();
       } else if (kind === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
         command = { type: "togglePause", expected: token(a) };
@@ -132,16 +177,21 @@ export async function attachGlasses(bridge: Bridge, controller: Controller, repo
     }
     if (command) {
       commandPending = true;
-      void controller.dispatch(command).catch(() => report("Action could not be saved")).finally(() => {
-        commandPending = false;
-        void render();
-      });
+      void controller
+        .dispatch(command)
+        .catch(() => report("Action could not be saved"))
+        .finally(() => {
+          commandPending = false;
+          void render();
+        });
     }
   });
   const interval = setInterval(() => {
     if (document.visibilityState !== "hidden") void render();
   }, 1000);
-  const onVisible = () => { if (document.visibilityState === "visible") void render(); };
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void render();
+  };
   document.addEventListener("visibilitychange", onVisible);
   return () => {
     closed = true;

@@ -48,4 +48,4 @@ React and shadcn-style components are the phone presentation. Even Hub SDK is th
 
 ## Status
 
-Initial implementation, not a release-ready certification. The initial authoring environment could not access npm, so installation, lockfile generation, formatting, build, automated tests, packaging, simulator and physical-device QA must be verified. Do not publish until the release checklist passes. No source-code license has been selected by the repository owner; a public repository is not an OSS license grant.
+Initial implementation, not a release-ready certification. GitHub Actions verifies the committed lockfile, formatting, lint, type checking, unit/integration tests, browser E2E, build and packaging. Check the actual main run before claiming a pass. Simulator and physical-device QA, storage confidentiality/capacity and review/publication remain separate release gates. Do not publish until the release checklist passes. No source-code license has been selected by the repository owner; a public repository is not an OSS license grant.

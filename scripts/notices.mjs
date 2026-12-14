@@ -13,8 +13,11 @@ const output = [
 async function locate(from, name) {
   let current = from;
   while (true) {
-    try { return await realpath(join(current, "node_modules", name)); }
-    catch { /* search ancestor node_modules */ }
+    try {
+      return await realpath(join(current, "node_modules", name));
+    } catch {
+      /* search ancestor node_modules */
+    }
     const parent = dirname(current);
     if (parent === current) return null;
     current = parent;
@@ -30,12 +33,21 @@ async function visit(from, name, optional = false) {
   if (seen.has(path)) return;
   seen.add(path);
   const pkg = JSON.parse(await readFile(join(path, "package.json"), "utf8"));
-  output.push("=".repeat(72), pkg.name + "@" + pkg.version, "Declared license: " + JSON.stringify(pkg.license ?? "UNKNOWN"), "");
-  const licenses = (await readdir(path, { withFileTypes: true }))
-    .filter((entry) => entry.isFile() && /^(licen[cs]e|copying|notice|copyright)([._-]|$)/i.test(entry.name));
+  output.push(
+    "=".repeat(72),
+    pkg.name + "@" + pkg.version,
+    "Declared license: " + JSON.stringify(pkg.license ?? "UNKNOWN"),
+    "",
+  );
+  const licenses = (await readdir(path, { withFileTypes: true })).filter(
+    (entry) =>
+      entry.isFile() && /^(licen[cs]e|copying|notice|copyright)([._-]|$)/i.test(entry.name),
+  );
   if (licenses.length === 0) output.push("No license file found at package root; verify manually.");
-  for (const entry of licenses) output.push(entry.name, await readFile(join(path, entry.name), "utf8"), "");
-  for (const dep of Object.keys(pkg.dependencies ?? {})) await visit(path, dep, dep in (pkg.optionalDependencies ?? {}));
+  for (const entry of licenses)
+    output.push(entry.name, await readFile(join(path, entry.name), "utf8"), "");
+  for (const dep of Object.keys(pkg.dependencies ?? {}))
+    await visit(path, dep, dep in (pkg.optionalDependencies ?? {}));
   for (const dep of Object.keys(pkg.optionalDependencies ?? {})) await visit(path, dep, true);
   for (const dep of Object.keys(pkg.peerDependencies ?? {})) await visit(path, dep, true);
 }

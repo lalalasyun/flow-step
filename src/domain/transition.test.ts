@@ -3,10 +3,14 @@ import * as v from "valibot";
 import { emptySnapshot, SnapshotSchema, type Routine } from "./model";
 import { remaining, token, transition } from "./transition";
 
-const routine: Routine = { id: "r1", name: "Work", steps: [
-  { id: "s1", title: "Focus", seconds: 10 },
-  { id: "s2", title: "Finish", seconds: null },
-] };
+const routine: Routine = {
+  id: "r1",
+  name: "Work",
+  steps: [
+    { id: "s1", title: "Focus", seconds: 10 },
+    { id: "s2", title: "Finish", seconds: null },
+  ],
+};
 const base = () => transition(emptySnapshot("en"), { type: "save", routine }, 1000);
 const start = () => transition(base(), { type: "start", routineId: "r1", sessionId: "a1" }, 1000);
 
@@ -24,7 +28,11 @@ describe("routine transitions", () => {
     const paused = transition(s, { type: "togglePause", expected: token(s.active!) }, 4000);
     expect(paused.active!.status).toBe("paused");
     expect(remaining(paused.active!, 50000)).toBe(7000);
-    const resumed = transition(paused, { type: "togglePause", expected: token(paused.active!) }, 50000);
+    const resumed = transition(
+      paused,
+      { type: "togglePause", expected: token(paused.active!) },
+      50000,
+    );
     expect(resumed.active!.deadline).toBe(57000);
   });
 
@@ -52,7 +60,9 @@ describe("routine transitions", () => {
   it("ignores advance while paused and can cancel", () => {
     const s = start();
     const paused = transition(s, { type: "togglePause", expected: token(s.active!) }, 1001);
-    expect(transition(paused, { type: "next", expected: token(paused.active!) }, 1002)).toBe(paused);
+    expect(transition(paused, { type: "next", expected: token(paused.active!) }, 1002)).toBe(
+      paused,
+    );
     const ended = transition(paused, { type: "cancel", expected: token(paused.active!) }, 1003);
     expect(ended.history[0].outcome).toBe("cancelled");
     expect(ended.active).toBeNull();
@@ -61,7 +71,9 @@ describe("routine transitions", () => {
   it("rejects malformed and future-version snapshots", () => {
     const s = start();
     expect(v.safeParse(SnapshotSchema, { ...s, version: 2 }).success).toBe(false);
-    expect(v.safeParse(SnapshotSchema, { ...s, active: { ...s.active!, index: 999 } }).success).toBe(false);
+    expect(
+      v.safeParse(SnapshotSchema, { ...s, active: { ...s.active!, index: 999 } }).success,
+    ).toBe(false);
     expect(v.safeParse(SnapshotSchema, { ...s, routines: [routine, routine] }).success).toBe(false);
   });
 });

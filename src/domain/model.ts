@@ -2,7 +2,12 @@ import * as v from "valibot";
 
 const title = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(60));
 const id = v.pipe(v.string(), v.minLength(1), v.maxLength(64));
-const timestamp = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
+const timestamp = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(0),
+  v.maxValue(Number.MAX_SAFE_INTEGER),
+);
 export const LanguageSchema = v.picklist(["en", "ja"]);
 export const StepSchema = v.object({
   id,
@@ -50,8 +55,10 @@ export const SnapshotSchema = v.pipe(
     const step = a.routine.steps[a.index];
     if (!step || !validRoutine(a.routine) || s.history.some((h) => h.id === a.id)) return false;
     return a.status === "running"
-      ? a.remainingMs === null && (step.seconds === null ? a.deadline === null : a.deadline !== null)
-      : a.deadline === null && (step.seconds === null ? a.remainingMs === null : a.remainingMs !== null);
+      ? a.remainingMs === null &&
+          (step.seconds === null ? a.deadline === null : a.deadline !== null)
+      : a.deadline === null &&
+          (step.seconds === null ? a.remainingMs === null : a.remainingMs !== null);
   }, "Invalid snapshot invariants"),
 );
 export type Language = v.InferOutput<typeof LanguageSchema>;
@@ -61,12 +68,17 @@ export type Snapshot = v.InferOutput<typeof SnapshotSchema>;
 export type Session = NonNullable<Snapshot["active"]>;
 
 export const emptySnapshot = (language: Language): Snapshot => ({
-  version: 1, language, routines: [], active: null, history: [],
+  version: 1,
+  language,
+  routines: [],
+  active: null,
+  history: [],
 });
 
-export const newId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
-  n.toString(16).padStart(8, "0"),
-).join("");
+export const newId = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
+    n.toString(16).padStart(8, "0"),
+  ).join("");
 
 export const initialLanguage = (): Language =>
   typeof navigator !== "undefined" && navigator.language.startsWith("ja") ? "ja" : "en";

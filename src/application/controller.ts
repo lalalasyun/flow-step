@@ -10,17 +10,23 @@ export async function createController(driver: Driver) {
     const engine = await runtime.runPromise(Engine);
     let snapshot = await runtime.runPromise(SubscriptionRef.get(engine.state));
     const listeners = new Set<() => void>();
-    const fiber = runtime.runFork(SubscriptionRef.changes(engine.state).pipe(
-      Stream.runForEach((value) => Effect.sync(() => {
-        snapshot = value;
-        for (const notify of listeners) notify();
-      })),
-    ));
+    const fiber = runtime.runFork(
+      SubscriptionRef.changes(engine.state).pipe(
+        Stream.runForEach((value) =>
+          Effect.sync(() => {
+            snapshot = value;
+            for (const notify of listeners) notify();
+          }),
+        ),
+      ),
+    );
     return {
       getSnapshot: () => snapshot,
       subscribe: (listener: () => void) => {
         listeners.add(listener);
-        return () => { listeners.delete(listener); };
+        return () => {
+          listeners.delete(listener);
+        };
       },
       dispatch: (command: Command) => runtime.runPromise(engine.dispatch(command)),
       dispose: async () => {

@@ -19,30 +19,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1.21.2
+      - uses: voidzero-dev/setup-vp@68f39c78aaf39be468cabd2afb09c162574c84af # v1.21.2
         with:
           node-version: "24"
           run-install: false
-          cache: false
-      - name: Install dependencies
-        shell: bash
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            vp install --frozen-lockfile
-          else
-            echo "::warning::Bootstrap only: generate and commit pnpm-lock.yaml before release."
-            vp install --no-frozen-lockfile
-          fi
-      - name: Preserve generated dependency lockfile
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: dependency-lockfile
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-          retention-days: 7
+          cache: true
+      - name: Enforce committed lockfile
+        run: git ls-files --error-unmatch pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: vp install --frozen-lockfile
+      - name: Formatting and static analysis
+        run: vp check
       - name: Type check
         run: vp run typecheck
       - name: Unit and integration tests
@@ -56,13 +46,9 @@ jobs:
       - name: Package Even Hub app
         run: vp run package
       - name: Preserve package for private QA
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: flowstep-ehpk
           path: flowstep.ehpk
           if-no-files-found: error
           retention-days: 7
-      - name: Formatting and static analysis
-        run: vp check
-      - name: Enforce committed lockfile
-        run: git ls-files --error-unmatch pnpm-lock.yaml
