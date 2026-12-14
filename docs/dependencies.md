@@ -21,3 +21,7 @@ The [Update Dependencies workflow](../.github/workflows/update-dependencies.yml)
 4. Handle security PRs promptly, independently of the weekly update and 72-hour routine delay. Never wait for a routine update to fix a critical vulnerability.
 
 If a workflow fails, inspect the update/verify log. Do not bypass checks or increase token permissions to make a PR merge. A successful browser test is not a substitute for G2/R1 device QA after an SDK/toolchain update.
+
+## TypeScript and Even Hub CLI compatibility
+
+TypeScript 7 removes `baseUrl`. Keep `paths` targets relative to `tsconfig.json` (for example `./src/*`); do not reintroduce the removed option or suppress compiler errors. Even Hub CLI 0.3.1 supports the existing `evenhub pack app.json dist --sdk-ver 0.0.16` invocation. Keep the SDK version pinned independently of the CLI, and verify the generated package and minimum app version before release. The Node runtime and Node type definitions remain on major 24.
