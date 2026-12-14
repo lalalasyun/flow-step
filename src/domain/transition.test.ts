@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vite-plus/test";
+import * as v from "valibot";
+import { emptySnapshot, SnapshotSchema, type Routine } from "./model";
+import { remaining, token, transition } from "./transition";
+
+const routine: Routine = { id: "r1", name: "Work", steps: [
+  { id: "s1", title: "Focus", seconds: 10 },
+  { id: "s2", title: "Finish", seconds: null },
+] };
+const base = () => transition(emptySnapshot("en"), { type: "save", routine }, 1000);
+const start = () => transition(base(), { type: "start", routineId: "r1", sessionId: "a1" }, 1000);
+
+describe("routine transitions", () => {
+  it("restores a deadline after a long absence without advancing automatically", () => {
+    const s = start();
+    expect(remaining(s.active!, 6000)).toBe(5000);
+    const restored = v.parse(SnapshotSchema, JSON.parse(JSON.stringify(s)));
+    expect(remaining(restored.active!, 30000)).toBe(0);
+    expect(restored.active!.index).toBe(0);
+  });
+
+  it("freezes and restores remaining time through pause/resume", () => {
+    const s = start();
+    const paused = transition(s, { type: "togglePause", expected: token(s.active!) }, 4000);
+    expect(paused.active!.status).toBe("paused");
+    expect(remaining(paused.active!, 50000)).toBe(7000);
+    const resumed = transition(paused, { type: "togglePause", expected: token(paused.active!) }, 50000);
+    expect(resumed.active!.deadline).toBe(57000);
+  });
+
+  it("rejects duplicate next commands and writes one completed record", () => {
+    const s = start();
+    const command = { type: "next" as const, expected: token(s.active!) };
+    const next = transition(s, command, 2000);
+    expect(next.active!.index).toBe(1);
+    expect(transition(next, command, 2001)).toBe(next);
+    const finished = transition(next, { type: "next", expected: token(next.active!) }, 3000);
+    expect(finished.active).toBeNull();
+    expect(finished.history).toHaveLength(1);
+    expect(finished.history[0].outcome).toBe("completed");
+    expect(transition(finished, command, 4000)).toBe(finished);
+  });
+
+  it("retains an active snapshot even when its routine is edited", () => {
+    const s = start();
+    const edited = transition(s, { type: "save", routine: { ...routine, name: "Edited" } }, 2000);
+    expect(edited.active!.routine.name).toBe("Work");
+    expect(edited.routines[0].name).toBe("Edited");
+    expect(() => transition(edited, { type: "delete", id: routine.id }, 2000)).toThrow();
+  });
+
+  it("ignores advance while paused and can cancel", () => {
+    const s = start();
+    const paused = transition(s, { type: "togglePause", expected: token(s.active!) }, 1001);
+    expect(transition(paused, { type: "next", expected: token(paused.active!) }, 1002)).toBe(paused);
+    const ended = transition(paused, { type: "cancel", expected: token(paused.active!) }, 1003);
+    expect(ended.history[0].outcome).toBe("cancelled");
+    expect(ended.active).toBeNull();
+  });
+
+  it("rejects malformed and future-version snapshots", () => {
+    const s = start();
+    expect(v.safeParse(SnapshotSchema, { ...s, version: 2 }).success).toBe(false);
+    expect(v.safeParse(SnapshotSchema, { ...s, active: { ...s.active!, index: 999 } }).success).toBe(false);
+    expect(v.safeParse(SnapshotSchema, { ...s, routines: [routine, routine] }).success).toBe(false);
+  });
+});

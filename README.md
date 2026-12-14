@@ -1,9 +1,51 @@
 # FlowStep
 
-One step at a time. — A local-first routine runner for Even G2 and R1.
+**One step at a time.** A local-first routine runner for Even G2 and R1.
 
 スマートフォンで手順を作り、メガネで次の行動だけを確認する。朝の準備、仕事開始、料理、就寝前など、繰り返す日常タスクをスマホを取り出さずに実行する。
 
-Target: Even Hub Daily Utility Challenge / Routines. No account, cloud backend, AI API, or custom analytics.
+Target: Even Hub Daily Utility Challenge / Routines. No account, cloud backend, AI API or custom analytics.
 
-Implementation and release acceptance criteria: [requirements](docs/requirements.md), [release checklist](docs/release.md).
+## Development
+
+Install Vite+ using its [official installation guide](https://viteplus.dev/guide/). Use Node 24 (at least 24.11) and pnpm 10 via Vite+.
+
+```sh
+vp env use 24
+vp install
+vp dev
+```
+
+Open http://localhost:5173/?preview=1 to use the explicit browser-only preview. It stores data in the browser, not the Even SDK. Production builds do not support the preview fallback.
+
+For a physical device on the same network, run `vp dev` then `vp run qr` and use Even App's developer mode. For the simulator, run `vp run simulator` and open the development URL without the preview query parameter. See [Even Hub documentation](https://hub.evenrealities.com/docs/).
+
+## Verification and packaging
+
+```sh
+vp fmt
+vp check
+vp run typecheck
+vp test
+vp exec playwright install chromium
+vp run e2e
+vp run build
+vp run package
+```
+
+The last command creates `flowstep.ehpk`. Packaging is local; publishing and contest submission require the developer portal.
+
+## Architecture
+
+React and shadcn-style components are the phone presentation. Even Hub SDK is the G2/R1 adapter. A single Effect runtime owns the routine engine, typed errors, Clock and SubscriptionRef; a one-permit Semaphore serializes all mutations. Valibot is the single source of input and persisted-data schemas. SDK storage is the only production data store.
+
+- [Product requirements](docs/requirements.md)
+- [Architecture and storage](docs/architecture.md)
+- [Release and contest checklist](docs/release.md)
+- [Privacy policy](PRIVACY.md)
+- [Security policy](SECURITY.md)
+- [Agent development instructions](AGENTS.md)
+
+## Status
+
+Initial implementation, not a release-ready certification. The initial authoring environment could not access npm, so installation, lockfile generation, formatting, build, automated tests, packaging, simulator and physical-device QA must be verified. Do not publish until the release checklist passes. No source-code license has been selected by the repository owner; a public repository is not an OSS license grant.

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f3f6f3;
+  --color-foreground: #15271e;
+  --color-card: #ffffff;
+  --color-muted: #e9efea;
+  --color-muted-foreground: #52665a;
+  --color-border: #d9e3db;
+  --color-primary: #174f36;
+  --color-primary-foreground: #ffffff;
+  --color-destructive: #a02f32;
+  --color-ring: #246947;
+}
+
+:root { font-family: system-ui, -apple-system, sans-serif; color-scheme: light; }
+body { margin: 0; background: var(--color-background); color: var(--color-foreground); }
+input, select, textarea { font: inherit; }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
