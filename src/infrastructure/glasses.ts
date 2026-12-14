@@ -35,7 +35,7 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
       "FLOWSTEP   " + (a.index + 1) + "/" + a.routine.steps.length,
       shorten(a.routine.name, 24),
       "",
-      shorten(a.routine.steps[a.index].title),
+      a.routine.steps[a.index].title,
       time ? time + (time === "00:00" ? (ja ? "  時間です" : "  Time is up") : "") : "",
       "",
       a.status === "paused" ? (ja ? "中断中 · タップで再開" : "Paused · Tap to resume") : (ja ? "タップで完了" : "Tap to complete"),

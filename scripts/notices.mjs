@@ -41,6 +41,7 @@ async function visit(from, name, optional = false) {
 }
 
 for (const name of Object.keys(project.dependencies ?? {}).sort()) await visit(root, name);
+await visit(root, "tailwindcss"); // Tailwind preflight and utilities are included in the CSS.
 await mkdir(resolve(root, "public"), { recursive: true });
 await writeFile(resolve(root, "public/third-party-notices.txt"), output.join("\n") + "\n", "utf8");
 console.log("Generated notices for " + seen.size + " installed packages.");
