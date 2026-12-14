@@ -24,6 +24,10 @@
 
 Use the policy in docs/dependencies.md. Keep npm routine updates in pnpm/update; retain Dependabot for security fixes and GitHub Actions. Do not edit the updater's force-updated bot branch manually, auto-merge dependency PRs, or skip the normal CI and device QA. Coordinate SDK and Vite+ upgrades separately.
 
+## Distribution
+
+Use GitHub Packages (GHCR) for CI-verified EHPK distribution; see docs/distribution.md. Publish only successful main builds, with an isolated packages:write job and verified digest. Never publish pull-request builds or automatically upload to Even Hub. Bump app.json and package.json versions together for a new submission.
+
 ## Quality gates
 
 Use `vp install`, `vp fmt`, `vp check`, `vp run typecheck`, `vp test`, `vp run e2e`, `vp run build`, `vp run package`. Commit the generated pnpm-lock.yaml before declaring the CI reproducible. Use frozen installs after bootstrapping. Tests must cover persistence failure, stale inputs, pause/resume, final-step completion, invalid data and restart recovery.

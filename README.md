@@ -33,7 +33,13 @@ vp run build
 vp run package
 ```
 
-The last command creates `flowstep.ehpk`. Packaging is local; publishing and contest submission require the developer portal.
+The last command creates `flowstep.ehpk`. For CI-built packages, use [GitHub Packages distribution](docs/distribution.md) instead of downloading temporary Actions artifacts. Even Hub publication and contest submission require the developer portal.
+
+```sh
+oras pull ghcr.io/lalalasyun/flow-step:main
+```
+
+GHCR access may require authentication until the owner changes package visibility.
 
 ## Dependency maintenance
 

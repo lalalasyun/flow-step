@@ -39,7 +39,7 @@ The previously reviewed deadline is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8
 - [ ] Prepare 24x24 icon, required screenshots and EN/JA listing. Use only synthetic examples.
 - [ ] Confirm public privacy URL (initial candidate: https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md), policy accuracy and support contact.
 - [ ] Confirm third-party license obligations and owner decision on project source license.
-- [ ] Generate .ehpk, install privately and verify exact build. Use Even CLI login/create/upload only when owner authorizes publication actions.
+- [ ] Retrieve the CI-verified .ehpk from [GitHub Packages](distribution.md), pin its digest, install privately and verify exact build. Use Even CLI login/create/upload only when owner authorizes publication actions.
 - [ ] Register challenge submission under Routines; submit Publication Review; address issues; publish approved version before cutoff.
 - [ ] Verify public listing and contest submission status for the exact version; retain evidence.
 

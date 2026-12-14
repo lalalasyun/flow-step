@@ -1,6 +1,7 @@
 node_modules/
 dist/
 *.ehpk
+*.ehpk.sha256
 .env
 .env.*
 !.env.example
