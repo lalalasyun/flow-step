@@ -28,6 +28,9 @@ The previously reviewed deadline is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8
 - [ ] Test invalid snapshot, SDK false return, loss of connection, foreground re-entry, app termination, device clock changes, and fast repeated input.
 - [ ] Verify real privacy policy accessibility, absence of independent analytics, and offline operation.
 - [ ] Verify touch targets, contrast, keyboard/form interaction and screen reader labels on phone.
+- [ ] Re-test 0.1.1: G2 and R1 single press (including first item), scrolling, taps during countdown, and root double-press confirmation.
+- [ ] Test the actual Beta install with phone backgrounded, app switched, and locked for five minutes; check whether the glasses stay live while the OS permits it and always verify correct remaining time on resume or cold launch. Local/Private Testing cannot establish published lifecycle behavior.
+- [ ] Verify pinch-in/out suppression, single-finger scrolling, input selection and keyboard focus without auto-zoom on iOS/Android; verify accessibility text settings remain usable.
 - [ ] Record firmware, Even App version, SDK version, test device and evidence. Do not treat browser preview as device QA.
 
 ## Gate 3 — listing and publication

@@ -16,6 +16,8 @@
 :root {
   font-family: system-ui, -apple-system, sans-serif;
   color-scheme: light;
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
@@ -26,6 +28,8 @@ input,
 select,
 textarea {
   font: inherit;
+  /* Unlayered form CSS overrides Tailwind utilities; keep iOS focus at 16px+. */
+  font-size: max(16px, 1em);
 }
 input:focus-visible,
 select:focus-visible {

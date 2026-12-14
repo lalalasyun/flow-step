@@ -1,13 +1,15 @@
 import {
   CreateStartUpPageContainer,
-  OsEventTypeList,
   RebuildPageContainer,
   TextContainerProperty,
+  TextContainerUpgrade,
   waitForEvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import type { Controller } from "../application/controller";
 import { newId, type Snapshot } from "../domain/model";
 import { remaining, token, type Command } from "../domain/transition";
+import { glassesInput } from "./glasses-input";
+import { onForegroundRecovery } from "./lifecycle";
 import { KEY, type Driver } from "./storage";
 
 export type Bridge = Awaited<ReturnType<typeof waitForEvenAppBridge>>;
@@ -83,7 +85,14 @@ export async function attachGlasses(
   let busy = false;
   let dirty = false;
   let closed = false;
-  let lastTap = 0;
+  let lastTap = -Infinity;
+  let commandPending = false;
+  let exitRequested = false;
+  let forceRefresh = false;
+  let needsRebuild = false;
+  let displayHealthy = true;
+  let retryAt = 0;
+  let slowSend: ReturnType<typeof setTimeout> | undefined;
   const page = (content: string) => ({
     containerTotalNum: 1,
     textObject: [
@@ -107,65 +116,112 @@ export async function attachGlasses(
   ) {
     throw new Error("G2 startup failed; reopen FlowStep");
   }
-  const render = async () => {
+  const connectionError = () =>
+    controller.getSnapshot().language === "ja"
+      ? "G2との通信が中断しました。復帰しない場合はFlowStepを開き直してください。"
+      : "G2 connection interrupted. Reopen FlowStep if it does not recover.";
+
+  // There is only one transport writer. A slow tick must not consume a tap on
+  // the same displayed step, but a new step/selection must be displayed first.
+  const render = async (force = false) => {
     if (closed) return;
-    if (busy) {
-      dirty = true;
-      return;
-    }
+    forceRefresh ||= force;
+    dirty = true;
+    if (busy || (needsRebuild && !forceRefresh && !exitRequested && Date.now() < retryAt)) return;
     busy = true;
     try {
       do {
         dirty = false;
+        if (exitRequested) {
+          if (commandPending) return;
+          exitRequested = false;
+          // This is the root page, so the platform's confirmation is mandatory.
+          await bridge.shutDownPageContainer(1);
+          return;
+        }
+        const refresh = forceRefresh;
+        forceRefresh = false;
         const state = controller.getSnapshot();
         selection = Math.max(0, Math.min(selection, state.routines.length - 1));
         const index = selection;
         const content = glassesText(state, index, Date.now());
-        if (content !== shown) {
-          if (!(await bridge.rebuildPageContainer(new RebuildPageContainer(page(content))))) {
-            report("G2 display update failed");
-            return;
+        if (content !== shown || refresh || needsRebuild) {
+          slowSend = setTimeout(() => {
+            if (!closed) {
+              displayHealthy = false;
+              report(connectionError());
+            }
+          }, 8000);
+          try {
+            // The layout is fixed. In-place text updates preserve the capture
+            // container; rebuild only after an explicit transport failure.
+            const ok = needsRebuild
+              ? await bridge.rebuildPageContainer(new RebuildPageContainer(page(content)))
+              : await bridge.textContainerUpgrade(
+                  new TextContainerUpgrade({
+                    containerID: 1,
+                    containerName: "flow",
+                    content,
+                  }),
+                );
+            if (!ok) throw new Error("G2 display update failed");
+          } finally {
+            clearTimeout(slowSend);
           }
+          if (closed) return;
           shown = content;
+          needsRebuild = false;
+          if (!displayHealthy) report("");
+          displayHealthy = true;
         }
         displayed = state;
         displayedSelection = index;
       } while (dirty && !closed);
     } catch {
-      report("G2 connection interrupted");
+      if (closed) return;
+      displayHealthy = false;
+      needsRebuild = true;
+      retryAt = Date.now() + 5000;
+      report(connectionError());
     } finally {
       busy = false;
     }
   };
+
   const unsubscribeState = controller.subscribe(() => {
     void render();
   });
-  let commandPending = false;
   const unsubscribeEvents = bridge.onEvenHubEvent((event) => {
-    const textEvent = event.textEvent;
-    const kind = textEvent?.eventType ?? event.sysEvent?.eventType;
-    if (kind === OsEventTypeList.FOREGROUND_ENTER_EVENT) {
+    if (closed) return;
+    const input = glassesInput(event);
+    if (input === "refresh") {
+      void render(true);
+      return;
+    }
+    if (input === "exit") {
+      exitRequested = true;
       void render();
       return;
     }
-    if (!textEvent && kind === undefined) return;
-    if (busy || commandPending || closed) return;
+    if (!input || commandPending || exitRequested) return;
+    if (!displayHealthy) {
+      void render(true);
+      return;
+    }
+    if (displayed !== controller.getSnapshot() || selection !== displayedSelection) return;
     const a = displayed.active;
     let command: Command | undefined;
-    if (kind === OsEventTypeList.SCROLL_TOP_EVENT || kind === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
+    if (input === "up" || input === "down") {
       if (!a) {
         selection = Math.max(
           0,
-          Math.min(
-            displayed.routines.length - 1,
-            displayedSelection + (kind === OsEventTypeList.SCROLL_TOP_EVENT ? -1 : 1),
-          ),
+          Math.min(displayed.routines.length - 1, displayedSelection + (input === "up" ? -1 : 1)),
         );
         void render();
-      } else if (kind === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
+      } else if (input === "down") {
         command = { type: "togglePause", expected: token(a) };
       }
-    } else if (kind === OsEventTypeList.CLICK_EVENT || (textEvent && kind === undefined)) {
+    } else if (input === "tap") {
       const now = Date.now();
       if (now - lastTap < 450) return;
       lastTap = now;
@@ -186,17 +242,20 @@ export async function attachGlasses(
         });
     }
   });
+  // The phone's document can be hidden while the glasses are still in use.
+  // Keep updating if the host allows execution. When it suspends JavaScript,
+  // recompute from the persisted deadline at the next tick/recovery event.
   const interval = setInterval(() => {
-    if (document.visibilityState !== "hidden") void render();
+    void render();
   }, 1000);
-  const onVisible = () => {
-    if (document.visibilityState === "visible") void render();
-  };
-  document.addEventListener("visibilitychange", onVisible);
+  const unsubscribeRecovery = onForegroundRecovery(() => {
+    void render(true);
+  });
   return () => {
     closed = true;
     clearInterval(interval);
-    document.removeEventListener("visibilitychange", onVisible);
+    clearTimeout(slowSend);
+    unsubscribeRecovery();
     unsubscribeState();
     unsubscribeEvents();
   };

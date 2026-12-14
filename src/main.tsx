@@ -4,10 +4,12 @@ import { App } from "./App";
 import { createController } from "./application/controller";
 import { initialLanguage } from "./domain/model";
 import { attachGlasses, evenDriver } from "./infrastructure/glasses";
+import { preventAppZoom } from "./infrastructure/lifecycle";
 import { previewDriver, type Driver } from "./infrastructure/storage";
 import { copy } from "./i18n";
 import "./styles.css";
 
+const restoreZoom = preventAppZoom();
 const root = createRoot(document.getElementById("root")!);
 const t = copy[initialLanguage()];
 const preview = import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "1";
@@ -54,6 +56,7 @@ async function boot() {
   }
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
+      restoreZoom();
       detach?.();
       void controller.dispose();
       root.unmount();

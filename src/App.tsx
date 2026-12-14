@@ -8,6 +8,7 @@ import { remaining, token, type Command } from "./domain/transition";
 import { makeTemplates } from "./domain/templates";
 import { copy } from "./i18n";
 import { formatRemaining, glassesText } from "./infrastructure/glasses";
+import { onForegroundRecovery } from "./infrastructure/lifecycle";
 
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
 const blank = (): Routine => ({
@@ -39,10 +40,10 @@ export function App({
   useEffect(() => {
     const update = () => setNow(Date.now());
     const interval = setInterval(update, 1000);
-    document.addEventListener("visibilitychange", update);
+    const unsubscribeRecovery = onForegroundRecovery(update);
     return () => {
       clearInterval(interval);
-      document.removeEventListener("visibilitychange", update);
+      unsubscribeRecovery();
     };
   }, []);
 
@@ -136,6 +137,7 @@ export function App({
             {timer || <span className="text-sm text-green-200">{t.untimed}</span>}
           </p>
           {timer === "00:00" && <p className="mb-3 text-green-200">{t.done}</p>}
+          {!preview && timer && <p className="mb-3 text-xs text-green-200">{t.timerBackground}</p>}
           <div className="flex flex-wrap gap-2">
             <Button
               className="bg-white text-[#142d21]"

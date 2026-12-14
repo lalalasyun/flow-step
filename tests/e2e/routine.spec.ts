@@ -34,3 +34,30 @@ test("switch language and restore preference", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "ルーティン", exact: true })).toBeVisible();
 });
+
+test("embedded phone UI declares fixed scale and focus-safe fields", async ({ page }) => {
+  await page.goto("/?preview=1");
+  await page.getByRole("button", { name: "New routine" }).click();
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /maximum-scale=1.0, user-scalable=no/,
+  );
+  const fields = page.locator("input, select, textarea");
+  for (const field of await fields.all()) {
+    expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(
+      16,
+    );
+  }
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).touchAction),
+  ).toBe("pan-x pan-y");
+  expect(
+    await page.evaluate(() => {
+      const event = new Event("gesturestart", { bubbles: true, cancelable: true });
+      document.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
+  await page.getByLabel("Routine name").fill("Focus-safe input");
+  await expect(page.getByLabel("Routine name")).toHaveValue("Focus-safe input");
+});
