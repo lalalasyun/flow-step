@@ -1,7 +1,7 @@
 import { OsEventTypeList } from "@evenrealities/even_hub_sdk";
 
 type InputEvent = {
-  sysEvent?: { eventType?: OsEventTypeList | null; imuData?: unknown } | null;
+  sysEvent?: { eventType?: OsEventTypeList | null; eventSource?: number | null; imuData?: unknown } | null;
   textEvent?: { eventType?: OsEventTypeList | null } | null;
   listEvent?: unknown;
   menuItemClickEvent?: unknown;

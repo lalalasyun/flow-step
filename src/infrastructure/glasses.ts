@@ -88,6 +88,7 @@ export async function attachGlasses(
   let lastTap = -Infinity;
   let commandPending = false;
   let exitRequested = false;
+  let exitInFlight = false;
   let forceRefresh = false;
   let needsRebuild = false;
   let displayHealthy = true;
@@ -136,7 +137,12 @@ export async function attachGlasses(
           if (commandPending) return;
           exitRequested = false;
           // This is the root page, so the platform's confirmation is mandatory.
-          await bridge.shutDownPageContainer(1);
+          exitInFlight = true;
+          try {
+            await bridge.shutDownPageContainer(1);
+          } finally {
+            exitInFlight = false;
+          }
           return;
         }
         const refresh = forceRefresh;
@@ -199,11 +205,12 @@ export async function attachGlasses(
       return;
     }
     if (input === "exit") {
+      if (exitInFlight) return;
       exitRequested = true;
       void render();
       return;
     }
-    if (!input || commandPending || exitRequested) return;
+    if (!input || commandPending || exitRequested || exitInFlight) return;
     if (!displayHealthy) {
       void render(true);
       return;

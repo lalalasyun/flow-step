@@ -44,9 +44,9 @@ test("embedded phone UI declares fixed scale and focus-safe fields", async ({ pa
   );
   const fields = page.locator("input, select, textarea");
   for (const field of await fields.all()) {
-    expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(
-      16,
-    );
+    expect(
+      await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(16);
   }
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).touchAction),
