@@ -75,7 +75,7 @@ test("read both local documents without restarting the app or losing the draft",
   );
   const navigation: string[] = [];
   page.on("framenavigated", (frame) => navigation.push(frame.url()));
-  for (const name of ["Privacy", "Third-party notices", "Third-party notices", "Privacy"]) {
+  for (const name of ["Privacy", "Licenses", "Licenses", "Privacy"]) {
     const opener = page.getByRole("button", { name, exact: true });
     await opener.click();
     const modal = page.getByRole("dialog", { name });
@@ -86,8 +86,11 @@ test("read both local documents without restarting the app or losing the draft",
       await expect(body.getByRole("link")).toHaveAttribute("href", support);
       await expect(body.getByRole("link")).toHaveAttribute("target", "_blank");
     } else {
-      await expect(body.locator("pre")).toContainText("@evenrealities/even_hub_sdk@0.0.16");
-      await expect(body.locator("pre")).toContainText("Permission is hereby granted");
+      await expect(body.locator("pre")).toContainText([
+        "MIT License Copyright (c) 2026 lalalasyun",
+        "@evenrealities/even_hub_sdk@0.0.16",
+      ]);
+      await expect(body.locator("pre").first()).toContainText("OTHER DEALINGS IN THE SOFTWARE.");
     }
     expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
     await body.evaluate((el) => {
@@ -101,7 +104,8 @@ test("read both local documents without restarting the app or losing the draft",
     await expect(page.getByLabel("Routine name")).toHaveValue("Unsaved sample");
   }
   await page.getByLabel("Language").selectOption("ja");
-  await page.getByRole("button", { name: "第三者ライセンス" }).click();
+  await page.getByRole("button", { name: "ライセンス", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "第三者ライセンス" })).toBeVisible();
   await page.getByRole("button", { name: "戻る" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(navigation).toEqual([]);

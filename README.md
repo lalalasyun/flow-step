@@ -90,4 +90,10 @@ React and shadcn-style components are the phone presentation. Even Hub SDK is th
 
 Target: Even Hub Daily Utility Challenge / Routines.
 
-The [device checklist](release/device-qa-2026-12-15.md) passed 13/13 in Private Testing according to the tester. See the [submission kit](release/README.md) for the verified Even Hub upload and remaining Beta, privacy and listing checks. GitHub Actions verifies the committed lockfile, formatting, lint, type checking, unit/integration tests, browser E2E, build and packaging. Check the actual main run before claiming a pass. Simulator and physical-device QA, storage confidentiality/capacity and review/publication remain separate release gates. Do not publish until the release checklist passes. No source-code license has been selected by the repository owner; a public repository is not an OSS license grant.
+The [device checklist](release/device-qa-2026-12-15.md) passed 13/13 in Private Testing according to the tester. See the [submission kit](release/README.md) for the verified Even Hub upload and remaining Beta, privacy and listing checks. GitHub Actions verifies the committed lockfile, formatting, lint, type checking, unit/integration tests, browser E2E, build and packaging. Check the actual main run before claiming a pass. Simulator and physical-device QA, storage confidentiality/capacity and review/publication remain separate release gates. Do not publish until the release checklist passes.
+
+## License
+
+FlowStep's source code and documentation are licensed under the [MIT License](LICENSE). This grant excludes logos, app icons, and screenshots.
+
+Third-party components retain their own licenses. Open **Licenses** in the app to read the FlowStep license and third-party notices offline.

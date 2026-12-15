@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import license from "../LICENSE?raw";
 import { Button } from "./components/ui/button";
 import type { Language } from "./domain/model";
 import { copy } from "./i18n";
@@ -52,7 +53,12 @@ function DocumentButton({ language, kind }: { language: Language; kind: "privacy
                 <Support language={language} />
               </>
             ) : (
-              <pre className="whitespace-pre-wrap text-sm">{notices}</pre>
+              <>
+                <h3 className="mb-2 font-semibold">FlowStep</h3>
+                <pre className="whitespace-pre-wrap text-sm">{license}</pre>
+                <h3 className="mb-2 mt-6 font-semibold">{t.thirdParty}</h3>
+                <pre className="whitespace-pre-wrap text-sm">{notices}</pre>
+              </>
             )}
           </section>
         </div>
