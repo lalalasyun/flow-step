@@ -69,6 +69,8 @@ jobs:
 
   publish:
     name: Publish verified EHPK to GitHub Packages
+    outputs:
+      digest: ${{ steps.registry.outputs.digest }}
     needs: verify
     if: github.repository == 'lalalasyun/flow-step' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
@@ -86,6 +88,7 @@ jobs:
         with:
           version: "1.4.0"
       - name: Push and verify exact tested bytes
+        id: registry
         working-directory: package
         env:
           GHCR_TOKEN: ${{ github.token }}
@@ -116,6 +119,7 @@ jobs:
           # Only move the rolling main channel after the registry round-trip.
           oras tag "$REGISTRY@$digest" main
           test "$(oras resolve "$REGISTRY:main")" = "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
           {
             echo "## GitHub Packages"
             echo
@@ -174,10 +178,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag_name }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
           test "$RELEASE_SHA" = "$GITHUB_SHA"
           test "$TAG" = "v$VERSION"
           sha256sum --check flowstep.ehpk.sha256
-          gh release upload "$TAG" flowstep.ehpk flowstep.ehpk.sha256 --repo "$GITHUB_REPOSITORY"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          jq -n --arg sha "$GITHUB_SHA" --arg digest "$DIGEST" --arg run "$GITHUB_RUN_ID" \
+            '{sha: $sha, digest: $digest, run: $run}' > flowstep-build.json
+          gh release upload "$TAG" flowstep.ehpk flowstep.ehpk.sha256 flowstep-build.json --repo "$GITHUB_REPOSITORY"

@@ -6,5 +6,5 @@ export default defineConfig({
   base: "./",
   build: { target: "es2022", sourcemap: false },
   server: { host: "0.0.0.0", port: 5173, strictPort: true },
-  test: { include: ["src/**/*.test.ts"] },
+  test: { include: ["src/**/*.test.ts", "scripts/**/*.test.ts"] },
 });

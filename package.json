@@ -12,6 +12,10 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "package": "evenhub pack app.json dist --sdk-ver 0.0.16 -o flowstep.ehpk",
+    "release:status": "node scripts/release.ts status",
+    "release:prepare": "node scripts/release.ts prepare",
+    "release:upload": "node scripts/release.ts upload",
+    "release:beta": "node scripts/release.ts beta",
     "qr": "evenhub qr",
     "simulator": "evenhub-simulator"
   },

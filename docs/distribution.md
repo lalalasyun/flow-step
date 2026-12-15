@@ -24,4 +24,4 @@ New GHCR packages can be private by default. For authenticated downloads, run `o
 
 The regular CI verifies all checks, builds once, and transfers the EHPK and SHA-256 checksum to the publish job using an internal Actions artifact. The isolated publish job has packages:write, does not check out or execute the app, and uses only SHA-pinned Actions and the built-in GITHUB_TOKEN. It pulls the uploaded artifact back, checks both files against the tested bytes, and then updates main. The workflow summary records the exact digest and download command. PR builds never publish. Temporary Actions artifacts may expire without affecting the GHCR package.
 
-No automated upload to Even Hub, contest registration or public store release is performed. Hardware QA and developer review are still required.
+CI attaches `flowstep-build.json` with the commit, run ID and verified digest to each tagged release. The [local release commands](github-releases.md) compare the release assets against GHCR before an owner-approved upload or Beta assignment. CI never uploads to Even Hub. Hardware QA, review submission, contest registration and public store publication remain manual.

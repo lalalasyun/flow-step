@@ -69,7 +69,7 @@ GHCR access may require authentication until the owner changes package visibilit
 
 ## Releases
 
-Download a tagged build and its SHA-256 checksum from [GitHub Releases](https://github.com/lalalasyun/flow-step/releases). See the [release procedure (日本語)](docs/github-releases.md) for commit conventions, Release Please PR review, verification and the separate Even Hub submission process.
+Download the EHPK, checksum and build metadata from [GitHub Releases](https://github.com/lalalasyun/flow-step/releases). Maintainers can run `vp run release:status` locally. Follow the [release procedure (日本語)](docs/github-releases.md) for verified downloads, owner-approved Even Hub uploads, Beta testing and manual publication.
 
 ## Dependency maintenance
 

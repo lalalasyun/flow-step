@@ -11,4 +11,5 @@ coverage/
 src/third-party-notices.txt
 .vite/
 release/*.csv
+release/verified/
 !release/testers.example.csv
