@@ -1,5 +1,7 @@
 # Release checklist — Routines challenge
 
+For versioning, tags and EHPK downloads, follow the [GitHub release procedure](github-releases.md). Complete the gates below separately for Even Hub.
+
 **[Device checklist](../release/device-qa-2026-12-15.md) 13/13 passed.** See the [submission kit](../release/README.md) for the candidate checksum, open checks and unverified portal status.
 
 Official rules: https://hub.evenrealities.com/challenge#full-rules  

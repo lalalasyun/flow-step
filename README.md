@@ -41,6 +41,10 @@ oras pull ghcr.io/lalalasyun/flow-step:main
 
 GHCR access may require authentication until the owner changes package visibility.
 
+## Releases
+
+Download a tagged build and its SHA-256 checksum from [GitHub Releases](https://github.com/lalalasyun/flow-step/releases). See the [release procedure (日本語)](docs/github-releases.md) for commit conventions, Release Please PR review, verification and the separate Even Hub submission process.
+
 ## Dependency maintenance
 
 [pnpm/update](https://github.com/pnpm/update) runs routine dependency updates; Dependabot remains responsible for security fixes and GitHub Actions updates. See [dependency update policy](docs/dependencies.md) for scheduling, version constraints and required GitHub settings.

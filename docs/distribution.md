@@ -4,6 +4,8 @@ FlowStep distributes CI-verified Even Hub QA builds as OCI artifacts in [GitHub 
 
 ## Download
 
+For a versioned download, see [GitHub Releases](https://github.com/lalalasyun/flow-step/releases) and the [release procedure](github-releases.md). The EHPK and checksum attached to a release come from the same CI run as its verified GHCR package. Use the digest below to retrieve a specific QA build.
+
 Install the [ORAS CLI](https://oras.land/docs/installation/) (no Docker required).
 
 ```sh

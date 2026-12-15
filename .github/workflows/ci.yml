@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: flowstep-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -53,6 +53,7 @@ jobs:
           set -euo pipefail
           version="$(node -p 'require("./app.json").version')"
           test "$version" = "$(node -p 'require("./package.json").version')"
+          test "$version" = "$(node -p 'require("./.release-please-manifest.json")["."]')"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           sha256sum flowstep.ehpk > flowstep.ehpk.sha256
@@ -139,3 +140,44 @@ jobs:
           else
             echo "Anonymous access not confirmed. Check GitHub Packages visibility; authenticated pull is verified." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  release:
+    name: Release Please
+    needs: [verify, publish]
+    if: github.repository == 'lalalasyun/flow-step' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: read
+    steps:
+      - name: Check that main still points to this verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.release.outputs.release_created == 'true'
+        with:
+          name: flowstep-ehpk
+          path: package
+      - name: Attach verified EHPK and checksum
+        if: steps.release.outputs.release_created == 'true'
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$RELEASE_SHA" = "$GITHUB_SHA"
+          test "$TAG" = "v$VERSION"
+          sha256sum --check flowstep.ehpk.sha256
+          gh release upload "$TAG" flowstep.ehpk flowstep.ehpk.sha256 --repo "$GITHUB_REPOSITORY"
