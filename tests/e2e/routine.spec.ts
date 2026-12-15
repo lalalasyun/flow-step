@@ -60,3 +60,49 @@ test("embedded phone UI declares fixed scale and focus-safe fields", async ({ pa
   await page.getByLabel("Routine name").fill("Focus-safe input");
   await expect(page.getByLabel("Routine name")).toHaveValue("Focus-safe input");
 });
+
+test("read both local documents without restarting the app or losing the draft", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?preview=1");
+  await page.getByRole("button", { name: "New routine" }).click();
+  await page.getByLabel("Routine name").fill("Unsaved sample");
+  const support = "https://github.com/lalalasyun/flow-step/issues/new?template=support.yml";
+  await expect(page.getByRole("link", { name: "Support (GitHub)" })).toHaveAttribute(
+    "href",
+    support,
+  );
+  const navigation: string[] = [];
+  page.on("framenavigated", (frame) => navigation.push(frame.url()));
+  for (const name of ["Privacy", "Third-party notices", "Third-party notices", "Privacy"]) {
+    const opener = page.getByRole("button", { name, exact: true });
+    await opener.click();
+    const modal = page.getByRole("dialog", { name });
+    const body = modal.locator("section");
+    await expect(body).toBeVisible();
+    if (name === "Privacy") {
+      await expect(body).toContainText("Even Hub SDK");
+      await expect(body.getByRole("link")).toHaveAttribute("href", support);
+      await expect(body.getByRole("link")).toHaveAttribute("target", "_blank");
+    } else {
+      await expect(body.locator("pre")).toContainText("@evenrealities/even_hub_sdk@0.0.16");
+      await expect(body.locator("pre")).toContainText("Permission is hereby granted");
+    }
+    expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
+    await body.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    const back = modal.getByRole("button", { name: "Back" });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await back.click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByLabel("Routine name")).toHaveValue("Unsaved sample");
+  }
+  await page.getByLabel("Language").selectOption("ja");
+  await page.getByRole("button", { name: "第三者ライセンス" }).click();
+  await page.getByRole("button", { name: "戻る" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(navigation).toEqual([]);
+});

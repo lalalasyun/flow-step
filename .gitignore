@@ -8,7 +8,7 @@ dist/
 playwright-report/
 test-results/
 coverage/
-public/third-party-notices.txt
+src/third-party-notices.txt
 .vite/
 release/*.csv
 !release/testers.example.csv

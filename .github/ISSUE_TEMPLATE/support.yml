@@ -1,0 +1,43 @@
+name: FlowStep support / サポート
+description: Report a bug or ask a question / 不具合の報告・質問
+title: "[FlowStep] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Omit personal information, real routines, logs and account details.
+        Issues are not for vulnerabilities. Use [private reporting](https://github.com/lalalasyun/flow-step/security/advisories/new).
+        投稿は公開されます。個人情報、実際のルーティン、ログ、アカウント情報は載せないでください。
+        脆弱性は[非公開で報告](https://github.com/lalalasyun/flow-step/security/advisories/new)してください。
+  - type: dropdown
+    id: category
+    attributes:
+      label: Type / 種類
+      options:
+        - Bug / 不具合
+        - Question / 質問
+        - Suggestion / 改善提案
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / 内容
+      description: What happened and what did you expect? / 起きたことと、期待していた動作を教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 再現手順
+      description: Use sample data. / 架空のデータを使ってください。
+  - type: textarea
+    id: environment
+    attributes:
+      label: Versions and installation channel / バージョンとインストール経路
+      placeholder: |
+        FlowStep:
+        Private / Beta / Store:
+        iOS / Android:
+        Even App:
+        G2 / R1:

@@ -1,32 +1,6 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FlowStep Privacy</title>
-    <style>
-      body {
-        font:
-          16px/1.65 system-ui,
-          sans-serif;
-        max-width: 42rem;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        color: #15271e;
-        background: #f3f6f3;
-      }
-      h1,
-      h2 {
-        line-height: 1.2;
-      }
-      a {
-        color: #174f36;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>FlowStep Privacy / プライバシー</h1>
+export function Privacy() {
+  return (
+    <article lang="en" className="space-y-4 text-base leading-relaxed [&_h2]:font-bold">
       <p>Draft for developer review before publication — 2026-12-15.</p>
       <h2>English</h2>
       <p>
@@ -56,8 +30,6 @@
         履歴は最新100件まで保存し、直近10件を表示します。ルーティンを削除しても、名前、開始・終了時刻、完了またはキャンセルの記録は履歴に残ります。履歴も含めて消すには、「設定」で「端末内データを全削除」を選び、削除を確定してください。端末やホストによる暗号化・バックアップ・物理的消去はFlowStepが保証するものではありません。問い合わせはGitHub
         Issuesへ（公開のため個人情報は記載しないでください）。
       </p>
-      <p><a href="https://github.com/lalalasyun/flow-step/issues">Support / お問い合わせ</a></p>
-      <p><a href="./index.html">Back / 戻る</a></p>
-    </main>
-  </body>
-</html>
+    </article>
+  );
+}

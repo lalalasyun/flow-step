@@ -25,6 +25,6 @@ grid = [
     "............",
 ]
 def foreground(x,y):
-    return (255,255,255,255 if grid[y//2][x//2]=="#" else 0)
+    return (244,244,244,255 if grid[y//2][x//2]=="#" else 0)
 png(out/"icon-foreground.png",24,foreground)
 png(out/"icon-background.png",256,lambda x,y: (34,34,34,255))

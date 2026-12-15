@@ -1,6 +1,6 @@
 # FlowStep submission kit
 
-[Device QA](device-qa-2026-12-15.md) **13/13 passed** as reported by the tester on 2026-12-15. The [registered 0.1.3 upload](evenhub-2026-12-15.md) matches the CI package below. The tester installed 0.1.3 via Private Testing. Beta now points to 0.1.3 and has no testers as of the verification date. See [additional checks](qa.md), [simulator findings](simulator-7c2801b.md) and [listing copy](store-listing.md).
+[Device QA](device-qa-2026-12-15.md) **13/13 passed** as reported by the tester on 2026-12-15. The [registered 0.1.3 upload](evenhub-2026-12-15.md) matches the CI package below. The tester installed 0.1.3 via Private Testing. Beta points to 0.1.3 with one Active tester. [Beta feedback](beta-qa-2026-12-15.md) records 15 checklist passes and two additional blocking defects. Retest 0.1.4 before submission. See [additional checks](qa.md), [simulator findings](simulator-7c2801b.md) and [listing copy](store-listing.md).
 
 ## Registered package verified against CI
 
@@ -22,8 +22,8 @@ The local GHCR download matched its checksum on 2026-12-15. The earlier 7c2801b 
 
 ## Checks before review
 
-1. Install through Beta after tester acceptance and complete the remaining applicable [QA procedures](qa.md). Resolve the simulator findings with the platform team if necessary.
-2. Review [PRIVACY.md](../PRIVACY.md) and [the embedded notice](../public/privacy.html) with the owner. Both are drafts. Resolve the [PDF and permission findings](privacy-review-2026-12-15.md). The public privacy and support URLs returned HTTP 200 on 2026-12-15. GitHub shows the [private reporting option](https://github.com/lalalasyun/flow-step/security). See [SECURITY.md](../SECURITY.md).
+1. Install the replacement through Beta and complete the remaining applicable [QA procedures](qa.md). Resolve the simulator findings with the platform team if necessary.
+2. Review [PRIVACY.md](../PRIVACY.md) and [the embedded notice](../src/Privacy.tsx) with the owner. Both are drafts. Resolve the [PDF and permission findings](privacy-review-2026-12-15.md). The public privacy and support URLs returned HTTP 200 on 2026-12-15. GitHub shows the [private reporting option](https://github.com/lalalasyun/flow-step/security). See [SECURITY.md](../SECURITY.md).
 3. Review the [platform terms §4.7](https://support.evenrealities.com/hc/en-us/articles/15606676690703-Even-Hub-Developer-Platform-Terms-of-Service) on protecting personal information. Free text can contain personal data. The app passes JSON to the SDK. The [Device APIs](https://hub.evenrealities.com/docs/build/device-apis) describe reads and writes without specifying at-rest encryption, backups or capacity. Obtain confirmation before making storage claims. The app's 32 KiB write limit is independent of the host's quota.
 4. Confirm final notices and package contents. On 2026-12-15, `vp pm audit` reported no known vulnerabilities. Generated production notices listed nine MIT and three Apache-2.0 dependencies. This inventory does not settle license obligations.
 5. When ready, follow the [portal steps](qa.md#execution-order). Changing embedded content changes the package. For a new submission, bump both manifests together, use verified CI bytes and repeat device QA.

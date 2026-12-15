@@ -9,10 +9,10 @@
 - Languages: English, Japanese
 - Manifest permissions: none. Review the separate [portal declaration](evenhub-2026-12-15.md) before submission.
 - Supplemental privacy draft (the portal has its own PDF): https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md
-- Support: https://github.com/lalalasyun/flow-step/issues
+- Support: https://github.com/lalalasyun/flow-step/issues/new?template=support.yml
 - Developer display name: lalalasyun (shown in Project details)
 
-The [bilingual description](store-description.txt) is the upload source for the [official CLI](https://hub.evenrealities.com/docs/cli/apps). Use `vp exec evenhub update --description-file release/store-description.txt` only when updating the unpublished description. The taglines below are proposals.
+The [bilingual description](store-description.txt) is the upload source for the [official CLI](https://hub.evenrealities.com/docs/cli/apps). Use `vp exec evenhub update --description-file release/store-description.txt` only when updating the unpublished description. The registered tagline is `次の行動に、集中する。`. The English tagline below is a proposal.
 
 ## English
 

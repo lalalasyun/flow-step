@@ -41,7 +41,7 @@ The deadline confirmed on 2026-12-15 is 2026-12-21 01:00 JST (2026-12-21 00:00 G
 - [ ] Confirm public privacy URL (initial candidate: https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md), policy accuracy and support contact.
 - [ ] Confirm third-party license obligations and owner decision on project source license.
 - [x] Verify the [registered 0.1.3 EHPK](../release/evenhub-2026-12-15.md) against the pinned [GitHub Packages](distribution.md) download.
-- [ ] Complete any missing Beta checks after the reported Private Testing run. Use Even CLI login/create/upload only when owner authorizes publication actions.
+- [ ] Retest the [Beta defects](../release/beta-qa-2026-12-15.md) on the replacement build. Use Even CLI login/create/upload only when owner authorizes publication actions.
 - [ ] Follow the [portal sequence](../release/qa.md#execution-order) to submit for review with Routines selected. Verify registration and publish after approval before cutoff.
 - [ ] Verify public listing and contest submission status for the exact version; retain evidence.
 

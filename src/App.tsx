@@ -1,3 +1,4 @@
+import { Help } from "./Help";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as v from "valibot";
 import type { Controller } from "./application/controller";
@@ -378,10 +379,7 @@ export function App({
         >
           {t.clear}
         </Button>
-        <div className="mt-5 flex flex-wrap gap-4 text-sm underline">
-          <a href="./privacy.html">{t.privacy}</a>
-          <a href="./third-party-notices.txt">{t.notices}</a>
-        </div>
+        <Help language={state.language} />
       </Card>
     </main>
   );
