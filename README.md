@@ -1,10 +1,36 @@
-# FlowStep
+<p align="center">
+  <img src="docs/images/flowstep.svg" width="88" height="88" alt="">
+</p>
 
-**One step at a time.** A local-first routine runner for Even G2 and R1.
+<h1 align="center">FlowStep</h1>
 
-スマートフォンで手順を作り、メガネで次の行動だけを確認する。朝の準備、仕事開始、料理、就寝前など、繰り返す日常タスクをスマホを取り出さずに実行する。
+<p align="center">
+  <strong>One step at a time.</strong><br>
+  Plan a routine on your phone. Follow it on Even G2 with a tap of your R1.
+</p>
 
-Target: Even Hub Daily Utility Challenge / Routines. No account, cloud backend, AI API or custom analytics.
+<p align="center">
+  <a href="https://github.com/lalalasyun/flow-step/actions/workflows/ci.yml"><img src="https://github.com/lalalasyun/flow-step/actions/workflows/ci.yml/badge.svg?branch=main" alt="FlowStep CI on main"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/lalalasyun/flow-step/releases">Releases</a> ·
+  <a href="docs/distribution.md">QA builds</a> ·
+  <a href="#development">Development</a> ·
+  <a href="PRIVACY.md">Privacy</a>
+</p>
+
+<p align="center">
+  <a href="docs/images/selection.svg"><img src="docs/images/selection.svg" width="264" alt="Select the three-step Start work routine"></a>
+  <a href="docs/images/active.svg"><img src="docs/images/active.svg" width="264" alt="Start a 25-minute focus timer on step three of three"></a>
+  <a href="docs/images/paused.svg"><img src="docs/images/paused.svg" width="264" alt="Pause with 24:59 remaining and tap to resume"></a>
+</p>
+
+<p align="center"><sub>Even G2 simulator · Japanese UI · <a href="release/simulator-7c2801b.md">Capture details</a></sub></p>
+
+スマホで朝の準備や仕事を始めるときの手順を登録すると、Even G2 に今やることが一つずつ表示されます。スマホを取り出さずに、次の手順に進んだり、タイマーを一時停止したりできます。
+
+FlowStep stores routines locally through the Even Hub SDK. No account, cloud backend, AI API or custom analytics.
 
 ## Development
 
@@ -61,5 +87,7 @@ React and shadcn-style components are the phone presentation. Even Hub SDK is th
 - [Agent development instructions](AGENTS.md)
 
 ## Status
+
+Target: Even Hub Daily Utility Challenge / Routines.
 
 The [device checklist](release/device-qa-2026-12-15.md) passed 13/13 in Private Testing according to the tester. See the [submission kit](release/README.md) for the verified Even Hub upload and remaining Beta, privacy and listing checks. GitHub Actions verifies the committed lockfile, formatting, lint, type checking, unit/integration tests, browser E2E, build and packaging. Check the actual main run before claiming a pass. Simulator and physical-device QA, storage confidentiality/capacity and review/publication remain separate release gates. Do not publish until the release checklist passes. No source-code license has been selected by the repository owner; a public repository is not an OSS license grant.
