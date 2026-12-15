@@ -1,5 +1,7 @@
 # Release acceptance — evidence required
 
+See the [2026-12-15 simulator run](simulator-7c2801b.md) for results and open failures.
+
 Record exact GHCR digest, app version, SDK, CLI, simulator, phone OS, Even App, G2 firmware, R1 firmware, tester, date and result. All rows start NOT RUN unless actual evidence is attached.
 
 | ID  | Mode      | Procedure / pass condition                                                                                                              |
@@ -29,8 +31,8 @@ For B05, use synthetic data. Finish a routine, delete it and check that its hist
 For B07, record the host version and a vendor reference for encryption and backup behavior. SDK 0.0.16 documents string reads and writes. The 32 KiB limit is FlowStep's own write limit. Neither proves host capacity or encryption at rest.
 
 1. Frozen install, formal CI, GHCR digest and checksum.
-2. Simulator: start dev server with vp dev; in another terminal run vp run simulator -- http://localhost:5173 --automation-port 9898. Use a clean simulator profile and synthetic routines. Capture via screenshot button or GET /api/screenshot/glasses. Inspect console.
-3. Local: vp run qr -- --url http://YOUR-LAN-IP:5173. Scan in Developer Mode.
+2. Simulator: start dev server with vp dev; in another terminal run vp run simulator http://localhost:5173 --automation-port 9898. Use a clean simulator profile and synthetic routines. Capture via screenshot button or GET /api/screenshot/glasses. Inspect console.
+3. Local: vp run qr --url http://YOUR-LAN-IP:5173. Scan in Developer Mode.
 4. Private: upload the exact GHCR EHPK to portal Builds, install from developer section. No credentials in repository.
 5. Beta: invite own account in Testing group, accept invitation, verify Active; change Private tag to Beta; install from Me > Beta tester.
 6. Only after all applicable checks pass, complete listing and submit via Public tag. Register Routines challenge submission separately. After approval publish and verify public listing before 2026-12-21 01:00 JST (exclusive; reconfirm rules).

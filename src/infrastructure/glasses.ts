@@ -89,11 +89,16 @@ export async function attachGlasses(
   let commandPending = false;
   let exitRequested = false;
   let exitInFlight = false;
+  let exitFailed = false;
   let forceRefresh = false;
   let needsRebuild = false;
   let displayHealthy = true;
   let retryAt = 0;
   let slowSend: ReturnType<typeof setTimeout> | undefined;
+  const trace = (operation: string, ok: boolean) => {
+    if (import.meta.env.DEV && !import.meta.env.TEST)
+      console.debug("[FlowStep] " + operation + " result=" + ok);
+  };
   const page = (content: string) => ({
     containerTotalNum: 1,
     textObject: [
@@ -139,7 +144,21 @@ export async function attachGlasses(
           // This is the root page, so the platform's confirmation is mandatory.
           exitInFlight = true;
           try {
-            await bridge.shutDownPageContainer(1);
+            const accepted = await bridge.shutDownPageContainer(1);
+            trace("shutDownPageContainer(1)", accepted);
+            if (closed) return;
+            // An acknowledgement alone does not establish that the page closed.
+            if (!accepted) throw new Error("Exit request refused");
+            if (exitFailed && displayHealthy) report("");
+            exitFailed = false;
+          } catch {
+            if (closed) return;
+            exitFailed = true;
+            report(
+              controller.getSnapshot().language === "ja"
+                ? "終了をリクエストできませんでした。もう一度ダブルタップしてください。"
+                : "Could not request exit confirmation. Double-tap to retry.",
+            );
           } finally {
             exitInFlight = false;
           }
@@ -170,7 +189,10 @@ export async function attachGlasses(
                     content,
                   }),
                 );
-            if (!ok) throw new Error("G2 display update failed");
+            if (!ok) {
+              trace(needsRebuild ? "rebuildPageContainer" : "textContainerUpgrade", ok);
+              throw new Error("G2 display update failed");
+            }
           } finally {
             clearTimeout(slowSend);
           }
@@ -197,9 +219,13 @@ export async function attachGlasses(
   const unsubscribeState = controller.subscribe(() => {
     void render();
   });
-  const unsubscribeEvents = bridge.onEvenHubEvent((event) => {
+  const handleEvent: Parameters<Bridge["onEvenHubEvent"]>[0] = (event) => {
     if (closed) return;
     const input = glassesInput(event);
+    if (input === "closed") {
+      detach();
+      return;
+    }
     if (input === "refresh") {
       void render(true);
       return;
@@ -248,7 +274,7 @@ export async function attachGlasses(
           void render();
         });
     }
-  });
+  };
   // The phone's document can be hidden while the glasses are still in use.
   // Keep updating if the host allows execution. When it suspends JavaScript,
   // recompute from the persisted deadline at the next tick/recovery event.
@@ -258,12 +284,22 @@ export async function attachGlasses(
   const unsubscribeRecovery = onForegroundRecovery(() => {
     void render(true);
   });
-  return () => {
+  let unsubscribeEvents: (() => void) | undefined;
+  function detach() {
+    if (closed) return;
     closed = true;
     clearInterval(interval);
     clearTimeout(slowSend);
     unsubscribeRecovery();
     unsubscribeState();
-    unsubscribeEvents();
-  };
+    unsubscribeEvents?.();
+  }
+  try {
+    unsubscribeEvents = bridge.onEvenHubEvent(handleEvent);
+    if (closed) unsubscribeEvents();
+  } catch (error) {
+    detach();
+    throw error;
+  }
+  return detach;
 }

@@ -14,7 +14,7 @@ type InputEvent = {
   audioEvent?: unknown;
 };
 
-export type GlassesInput = "tap" | "up" | "down" | "exit" | "refresh";
+export type GlassesInput = "tap" | "up" | "down" | "exit" | "closed" | "refresh";
 
 // Text capture routes clicks (including R1) through sysEvent, not textEvent.
 // Host/protobuf serialization may omit CLICK_EVENT because its value is zero.
@@ -28,6 +28,9 @@ export function glassesInput(event: InputEvent): GlassesInput | undefined {
         return "tap";
       case OsEventTypeList.DOUBLE_CLICK_EVENT:
         return "exit";
+      case OsEventTypeList.SYSTEM_EXIT_EVENT:
+      case OsEventTypeList.ABNORMAL_EXIT_EVENT:
+        return "closed";
       case OsEventTypeList.FOREGROUND_ENTER_EVENT:
       case OsEventTypeList.FOREGROUND_EXIT_EVENT:
         // Both may also describe the system contextual-menu overlay.

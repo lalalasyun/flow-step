@@ -144,6 +144,63 @@ describe("glasses runtime regression", () => {
     }
   });
 
+  it.each(["false", "reject"])(
+    "allows retry after shutdown returns %s without rebuilding",
+    async (result) => {
+      const h = await harness(false);
+      try {
+        const exit = { sysEvent: { eventType: OsEventTypeList.DOUBLE_CLICK_EVENT } };
+        if (result === "false") h.sdk.shutDownPageContainer.mockResolvedValueOnce(false);
+        else h.sdk.shutDownPageContainer.mockRejectedValueOnce(new Error("transport"));
+        h.emit(exit);
+        h.emit(exit);
+        await vi.advanceTimersByTimeAsync(6000);
+        expect(h.sdk.shutDownPageContainer).toHaveBeenCalledTimes(1);
+        expect(h.report).toHaveBeenCalledWith(expect.stringContaining("Double-tap"));
+        expect(h.sdk.rebuildPageContainer).not.toHaveBeenCalled();
+        h.emit(exit);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(h.sdk.shutDownPageContainer.mock.calls).toEqual([[1], [1]]);
+        expect(h.report).toHaveBeenLastCalledWith("");
+        // The host may cancel the dialog without closing the page.
+        h.emit({ sysEvent: { eventType: OsEventTypeList.CLICK_EVENT } });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(h.controller.getSnapshot().active?.routine.id).toBe("r1");
+      } finally {
+        h.detach();
+      }
+    },
+  );
+
+  it.each([OsEventTypeList.SYSTEM_EXIT_EVENT, OsEventTypeList.ABNORMAL_EXIT_EVENT])(
+    "stops sending on host exit %i even during a pending request",
+    async (eventType) => {
+      const h = await harness(true);
+      let finishExit!: (accepted: boolean) => void;
+      const pending = new Promise<boolean>((resolve) => {
+        finishExit = resolve;
+      });
+      try {
+        h.sdk.shutDownPageContainer.mockReturnValueOnce(pending);
+        h.emit({ sysEvent: { eventType: OsEventTypeList.DOUBLE_CLICK_EVENT } });
+        expect(h.sdk.shutDownPageContainer).toHaveBeenCalledWith(1);
+        h.emit({ sysEvent: { eventType } });
+        finishExit(false);
+        await vi.advanceTimersByTimeAsync(0);
+        win.dispatchEvent(new Event("focus"));
+        h.emit({ sysEvent: { eventType: OsEventTypeList.CLICK_EVENT } });
+        await vi.advanceTimersByTimeAsync(10000);
+        expect(h.sdk.textContainerUpgrade).not.toHaveBeenCalled();
+        expect(h.sdk.rebuildPageContainer).not.toHaveBeenCalled();
+        expect(h.report).not.toHaveBeenCalled();
+        expect(h.controller.getSnapshot().active?.id).toBe("a1");
+        expect(h.controller.dispatch).not.toHaveBeenCalled();
+      } finally {
+        h.detach();
+      }
+    },
+  );
+
   it("recovers a failed display without restarting or changing the session", async () => {
     const h = await harness(true);
     try {
