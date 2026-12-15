@@ -17,13 +17,13 @@ The local GHCR download matched its checksum on 2026-12-15. The earlier 7c2801b 
 ## Store materials
 
 - [Foreground](assets/icon-foreground.png) and [background](assets/icon-background.png). Regenerate with `python scripts/store-assets.py` and validate both in the portal.
-- [Selection](screenshots/selection.png), [active](screenshots/active.png) and [paused](screenshots/paused.png) are actual Japanese simulator frames. Confirm the transparent areas and text in the portal preview. Other captures are QA evidence only.
+- [Selection](screenshots/selection.png), [active](screenshots/active.png) and [paused](screenshots/paused.png) are actual Japanese simulator frames. The [saved listing](evenhub-2026-12-15.md#listing-review) uses all three, with the selection frame over Office. Other captures are QA evidence only.
 - [Listing and release notes](store-listing.md) include the reviewer steps. Check the portal's developer identity, contact details and package ownership. Keep tester addresses outside Git. Leave the tracked example CSV empty except for the header.
 
 ## Checks before review
 
 1. Install through Beta after tester acceptance and complete the remaining applicable [QA procedures](qa.md). Resolve the simulator findings with the platform team if necessary.
-2. Review [PRIVACY.md](../PRIVACY.md) and [the embedded notice](../public/privacy.html) with the owner. Both are drafts. The public privacy and support URLs returned HTTP 200 on 2026-12-15. GitHub shows the [private reporting option](https://github.com/lalalasyun/flow-step/security). See [SECURITY.md](../SECURITY.md).
+2. Review [PRIVACY.md](../PRIVACY.md) and [the embedded notice](../public/privacy.html) with the owner. Both are drafts. Resolve the [PDF and permission findings](privacy-review-2026-12-15.md). The public privacy and support URLs returned HTTP 200 on 2026-12-15. GitHub shows the [private reporting option](https://github.com/lalalasyun/flow-step/security). See [SECURITY.md](../SECURITY.md).
 3. Review the [platform terms §4.7](https://support.evenrealities.com/hc/en-us/articles/15606676690703-Even-Hub-Developer-Platform-Terms-of-Service) on protecting personal information. Free text can contain personal data. The app passes JSON to the SDK. The [Device APIs](https://hub.evenrealities.com/docs/build/device-apis) describe reads and writes without specifying at-rest encryption, backups or capacity. Obtain confirmation before making storage claims. The app's 32 KiB write limit is independent of the host's quota.
 4. Confirm final notices and package contents. On 2026-12-15, `vp pm audit` reported no known vulnerabilities. Generated production notices listed nine MIT and three Apache-2.0 dependencies. This inventory does not settle license obligations.
 5. When ready, follow the [portal steps](qa.md#execution-order). Changing embedded content changes the package. For a new submission, bump both manifests together, use verified CI bytes and repeat device QA.

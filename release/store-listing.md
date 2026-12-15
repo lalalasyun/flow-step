@@ -3,7 +3,9 @@
 - Name: FlowStep
 - Package ID: uk.lalalasyun.flowstep
 - Challenge track: Routines
-- Store category: pending (suggested: Productivity)
+- Store category: Productivity
+- Tags: Routine, Checklist, Timer, Focus, Productivity
+- Cover: Interior → Office, selection frame
 - Languages: English, Japanese
 - Manifest permissions: none. Review the separate [portal declaration](evenhub-2026-12-15.md) before submission.
 - Supplemental privacy draft (the portal has its own PDF): https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md
@@ -32,4 +34,4 @@ No login or permissions are required. On the phone, choose the Start work templa
 
 The timer uses a deadline. Background execution and notifications are not guaranteed. The device checklist passed in the reported test environment. Keep the [simulator differences](simulator-7c2801b.md) available for review.
 
-Use the [three store captures and two icon layers](README.md#store-materials). The app uses SDK local storage for routines, timer state, language and history. No developer backend, cloud sync, custom analytics, widgets or notifications. Check the developer identity and the final privacy URL in the portal.
+The [three store captures](README.md#store-materials) are registered. The existing portal icon was retained. The app uses SDK local storage for routines, timer state, language and history. No developer backend, cloud sync, custom analytics, widgets or notifications. Check the developer identity and the final privacy URL in the portal.
