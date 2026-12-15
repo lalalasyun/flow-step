@@ -18,18 +18,38 @@
 - Timers use wall-clock deadlines; pause stores remaining time; resume computes a new deadline. Never claim background execution or notifications are guaranteed.
 - G2 startup exactly once per app launch; serialize rendering, keep input capture unique, reject stale operation tokens.
 - English/Japanese strings must be maintained together. Check legibility and touch targets.
-- Keep the app package ID stable after registration; change version on a new submission.
+- Keep the registered package ID `uk.lalalasyun.flowstep` stable. Use a new release version for each new submission.
 
 ## Dependency maintenance
 
 Use the policy in docs/dependencies.md. Keep npm routine updates in pnpm/update; retain Dependabot for security fixes and GitHub Actions. Do not edit the updater's force-updated bot branch manually, auto-merge dependency PRs, or skip the normal CI and device QA. Coordinate SDK and Vite+ upgrades separately.
 
-## Distribution
+## Commits and releases
 
-Use GitHub Packages (GHCR) for CI-verified EHPK distribution; see docs/distribution.md. Publish only successful main builds, with an isolated packages:write job and verified digest. Never publish pull-request builds or automatically upload to Even Hub. Bump app.json and package.json versions together for a new submission.
+- Follow [the release procedure](docs/github-releases.md), [distribution policy](docs/distribution.md) and [release checklist](docs/release.md).
+- Use Conventional Commits on `main`, including squash commit titles. Use `feat` for user-facing features, `fix` for bug fixes and `docs`, `ci`, `test`, `refactor` or `chore` as appropriate.
+- Let Release Please update the versions in `app.json`, `package.json` and `.release-please-manifest.json` together and generate `CHANGELOG.md`. Do not manually bump versions, create release tags or publish GitHub Releases.
+- Check the proposed version, changelog and CI results for the latest release PR revision. Merge only with explicit owner authorization for that release. Merging triggers GitHub publication after verification.
+- Publish only successful `main` builds to GHCR using the isolated `packages:write` job and verified digest. Never publish PR builds. Use the same verified EHPK for GitHub Releases and Even Hub. Never replace it with a local rebuild.
+
+## Even Hub operations
+
+Use the following commands locally. Supply the version as `X.Y.Z` without a leading `v`. Status checks and preparation require no publication approval.
+
+| Command                                                            | When to run                                                                                                                                        |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vp run release:status`                                            | Check GitHub releases, pending release PRs, Even Hub review status and distribution channels.                                                      |
+| `vp run release:prepare <version>`                                 | Verify a published release against CI and GHCR, then review the generated `changelog.txt`.                                                         |
+| `vp run release:upload <version> --approve-upload`                 | After the owner explicitly approves the version and change description, upload and verify the downloaded EHPK.                                     |
+| `vp run release:beta <version> --private-qa-passed --approve-beta` | After recording passing Private Testing results for that build and obtaining explicit owner approval for Beta, assign and verify the Beta channel. |
+
+- Authorization applies only to the specified operation and version. Never supply approval or QA flags without the corresponding authorization or evidence.
+- Stop uploads and Beta changes while any FlowStep build is in review. If verification fails, report the failure. Never bypass checks, edit verification records or use another upload path.
+- Never upload or promote from CI. Keep Even Hub credentials out of the repository and GitHub Actions.
+- Follow [device QA](release/qa.md) before review. Leave review submission and public store publication to the owner in the developer portal.
 
 ## Quality gates
 
 Use `vp install`, `vp fmt`, `vp check`, `vp run typecheck`, `vp test`, `vp run e2e`, `vp run build`, `vp run package`. Commit the generated pnpm-lock.yaml before declaring the CI reproducible. Use frozen installs after bootstrapping. Tests must cover persistence failure, stale inputs, pause/resume, final-step completion, invalid data and restart recovery.
 
-Do not claim simulator or actual hardware verification unless executed and recorded. Do not publish to Even Hub, enroll in developer credits, or manipulate engagement metrics. Do not add a source license without owner approval. Never put real personal routines in fixtures or screenshots.
+Do not claim simulator or actual hardware verification unless executed and recorded. Do not enroll in developer credits or manipulate engagement metrics. Do not add a source license without owner approval. Never put real personal routines in fixtures or screenshots.
