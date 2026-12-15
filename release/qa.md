@@ -1,6 +1,6 @@
 # Release acceptance — evidence required
 
-See the [2026-12-15 simulator run](simulator-7c2801b.md) for results and open failures.
+The [hardware checklist](device-qa-2026-12-15.md) passed 13/13 on tester report. The matrix below covers additional procedures across several environments. Keep the [simulator results](simulator-7c2801b.md) separate.
 
 Record exact GHCR digest, app version, SDK, CLI, simulator, phone OS, Even App, G2 firmware, R1 firmware, tester, date and result. All rows start NOT RUN unless actual evidence is attached.
 
@@ -35,6 +35,7 @@ For B07, record the host version and a vendor reference for encryption and backu
 3. Local: vp run qr --url http://YOUR-LAN-IP:5173. Scan in Developer Mode.
 4. Private: upload the exact GHCR EHPK to portal Builds, install from developer section. No credentials in repository.
 5. Beta: invite own account in Testing group, accept invitation, verify Active; change Private tag to Beta; install from Me > Beta tester.
-6. Only after all applicable checks pass, complete listing and submit via Public tag. Register Routines challenge submission separately. After approval publish and verify public listing before 2026-12-21 01:00 JST (exclusive; reconfirm rules).
+6. After all applicable checks pass, open Store listing → Publish to hub and select the verified build. For the [challenge](https://hub.evenrealities.com/challenge#full-rules), choose Add to submission → Routines and enter the track description before Submit for review. Saving the selection alone does not register the entry.
+7. Check both review submission and campaign registration. If only registration fails, retry it against the same review record. After approval choose Publish to Even Hub. Verify the public listing and the nominated version in the campaign entry before 2026-12-21 01:00 JST (exclusive).
 
 Official references: https://hub.evenrealities.com/docs/ship/app-submission and https://hub.evenrealities.com/docs/test/beta-testing.

@@ -1,5 +1,33 @@
-# Submission kit
+# FlowStep submission kit
 
-Keep tester addresses outside the repository. Only the empty `testers.example.csv` header belongs in Git. Never fill in the tracked template.
+[Device QA](device-qa-2026-12-15.md) **13/13 passed** as reported by the tester on 2026-12-15. The tested binary is still unidentified. See [additional checks](qa.md), [simulator findings](simulator-7c2801b.md) and [listing copy](store-listing.md).
 
-Start with [QA](qa.md), then [store listing](store-listing.md). Generate icon PNGs with python scripts/store-assets.py. Capture real simulator images with node scripts/simulator-capture.mjs selection (repeat for active and paused). Inspect images manually. Use the exact verified GHCR build from CI. Do not submit until beta hardware checks pass. Developer account, portal listing, tester acceptance and publication remain owner actions. No source license is assumed.
+## Package to reconcile with the tester
+
+| Field        | Verified distribution record                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source       | [4a4a763](https://github.com/lalalasyun/flow-step/commit/4a4a763e389f56c0956b8ff5d7980cdef9545e33) · [CI 49443424500](https://github.com/lalalasyun/flow-step/actions/runs/49443424500) |
+| App          | FlowStep 0.1.3 · uk.lalalasyun.flowstep · en, ja · no permissions                                                                                                                       |
+| Toolchain    | SDK 0.0.16 · CLI 0.3.1 · Simulator 0.9.5                                                                                                                                                |
+| GHCR         | `ghcr.io/lalalasyun/flow-step@sha256:5b1a755b5058189cf294047248d61ddc4602461c30932742b22e189130138765`                                                                                  |
+| EHPK SHA-256 | `8c3da7c15e0bdc276b3e6785a44cbe6cc20cb0d2a21e2d6edd1d54039993e9e8`                                                                                                                      |
+
+The local GHCR download matched its checksum on 2026-12-15. The earlier 7c2801b build also reports 0.1.3 and [has a different hash](simulator-7c2801b.md). Compare the installed Beta build's original upload with the candidate SHA-256. Record the actual test date, OS, Even App and firmware versions. A version string or the rolling main tag cannot identify the tested bytes. Follow the [distribution guide](../docs/distribution.md) for pinned downloads. Revalidate any replacement before submission.
+
+## Store materials
+
+- [Foreground](assets/icon-foreground.png) and [background](assets/icon-background.png). Regenerate with `python scripts/store-assets.py` and validate both in the portal.
+- [Selection](screenshots/selection.png), [active](screenshots/active.png) and [paused](screenshots/paused.png) are actual Japanese simulator frames. Confirm the transparent areas and text in the portal preview. Other captures are QA evidence only.
+- [Listing and release notes](store-listing.md) include the reviewer steps. Check the portal's developer identity, contact details and package ownership. Keep tester addresses outside Git. Leave the tracked example CSV empty except for the header.
+
+## Checks before review
+
+1. Reconcile the tester's package above and complete the remaining applicable [QA procedures](qa.md). Resolve the simulator findings with the platform team if necessary.
+2. Review [PRIVACY.md](../PRIVACY.md) and [the embedded notice](../public/privacy.html) with the owner. Both are drafts. The public privacy and support URLs returned HTTP 200 on 2026-12-15. Verify a private security contact under [SECURITY.md](../SECURITY.md).
+3. Review the [platform terms §4.7](https://support.evenrealities.com/hc/en-us/articles/15606676690703-Even-Hub-Developer-Platform-Terms-of-Service) on protecting personal information. Free text can contain personal data. The app passes JSON to the SDK. The [Device APIs](https://hub.evenrealities.com/docs/build/device-apis) describe reads and writes without specifying at-rest encryption, backups or capacity. Obtain confirmation before making storage claims. The app's 32 KiB write limit is independent of the host's quota.
+4. Confirm final notices and package contents. On 2026-12-15, `vp pm audit` reported no known vulnerabilities. Generated production notices listed nine MIT and three Apache-2.0 dependencies. This inventory does not settle license obligations.
+5. When ready, follow the [portal steps](qa.md#execution-order). Changing embedded content changes the package. For a new submission, bump both manifests together, use verified CI bytes and repeat device QA.
+
+## Draft question for Even Realities support
+
+> FlowStep uses Even Hub SDK 0.0.16 getLocalStorage and setLocalStorage to store user-entered routines on iOS and Android. Can you confirm the encryption and app isolation guarantees, backup and restore behavior, per-key and total limits, and what happens to an existing value when overwritten with an empty string? Please specify the Even App versions covered and any developer actions needed under section 4.7.

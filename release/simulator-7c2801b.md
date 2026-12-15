@@ -1,6 +1,6 @@
 # FlowStep 0.1.3 simulator report
 
-**Hold for review.** S01 and S03 remain open. All Local, Private, Beta and Portal rows are NOT RUN.
+**Hold for review.** S01 and S03 remain open. This simulator run did not exercise Local, Private, Beta or Portal procedures. See the subsequent [device report](device-qa-2026-12-15.md) for hardware results.
 
 ## Build and scope
 

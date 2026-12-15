@@ -1,6 +1,6 @@
 # Release checklist — Routines challenge
 
-Status: **not yet verified / not submitted / not published**.
+**[Device checklist](../release/device-qa-2026-12-15.md) 13/13 passed.** See the [submission kit](../release/README.md) for the candidate checksum, open checks and unverified portal status.
 
 Official rules: https://hub.evenrealities.com/challenge#full-rules  
 Developer docs: https://hub.evenrealities.com/docs/  
@@ -8,14 +8,14 @@ Developer platform terms: https://support.evenrealities.com/hc/en-us/articles/15
 
 ## Contest constraints
 
-The previously reviewed deadline is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8, exclusive); recheck official rules before entering. Public publication, not merely submission or review approval, is required before cutoff. User value 30%, engagement 30%, fit 20%, usability/reliability 20%. The first retention cohort has already closed; never attempt to fabricate metrics. Do not request campaign API credits for this no-AI app. Treat contest and publication review as separate steps.
+The deadline confirmed on 2026-12-15 is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8, exclusive); recheck official rules before entering. Public publication, not merely submission or review approval, is required before cutoff. User value 30%, engagement 30%, fit 20%, usability/reliability 20%. The first retention cohort has already closed; never attempt to fabricate metrics. Do not request campaign API credits for this no-AI app. Select Routines before submitting for review and verify both results.
 
 ## Gate 1 — reproducible source
 
-- [ ] Install Node 24 and Vite+ 1.10.0, generate and commit pnpm-lock.yaml.
-- [ ] Confirm Vite+ bundled Vite/Vitest version and any required package-manager overrides; do not introduce a duplicate toolchain.
-- [ ] Run vp fmt and vp check; ensure no warnings or suppressed failures are used as pass evidence.
-- [ ] Run explicit TypeScript check, unit and integration tests, Playwright, production build and local pack.
+- [x] Install Node 24 and Vite+ 1.10.0, generate and commit pnpm-lock.yaml.
+- [x] Confirm Vite+ bundled Vite/Vitest version and any required package-manager overrides; do not introduce a duplicate toolchain.
+- [x] Run vp fmt and vp check; ensure no warnings or suppressed failures are used as pass evidence.
+- [x] Run explicit TypeScript check, unit and integration tests, Playwright, production build and local pack.
 - [ ] Check CI on the actual main SHA; require frozen lockfile in release CI.
 - [ ] Audit dependencies, license notices and packaged files; no secret, dev-only preview, unsupported permissions or external executable code.
 - [ ] Measure bundle size and test actual app load time.
@@ -28,7 +28,7 @@ The previously reviewed deadline is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8
 - [ ] Test invalid snapshot, SDK false return, loss of connection, foreground re-entry, app termination, device clock changes, and fast repeated input.
 - [ ] Verify real privacy policy accessibility, absence of independent analytics, and offline operation.
 - [ ] Verify touch targets, contrast, keyboard/form interaction and screen reader labels on phone.
-- [ ] Re-test 0.1.1: G2 and R1 single press (including first item), scrolling, taps during countdown, and root double-press confirmation.
+- [ ] Repeat the [0.1.1 regression checks](qa-0.1.1.md) on the candidate for G2 and R1 single press (including first item), scrolling, taps during countdown, and root double-press confirmation.
 - [ ] Test the actual Beta install with phone backgrounded, app switched, and locked for five minutes; check whether the glasses stay live while the OS permits it and always verify correct remaining time on resume or cold launch. Local/Private Testing cannot establish published lifecycle behavior.
 - [ ] Verify pinch-in/out suppression, single-finger scrolling, input selection and keyboard focus without auto-zoom on iOS/Android; verify accessibility text settings remain usable.
 - [ ] Record firmware, Even App version, SDK version, test device and evidence. Do not treat browser preview as device QA.
@@ -36,11 +36,11 @@ The previously reviewed deadline is 2026-12-21 01:00 JST (2026-12-21 00:00 GMT+8
 ## Gate 3 — listing and publication
 
 - [ ] Confirm final app name and package ID uk.lalalasyun.flowstep; check availability, ownership and branding.
-- [ ] Prepare 24x24 icon, required screenshots and EN/JA listing. Use only synthetic examples.
+- [x] Prepare 24x24 icon, required screenshots and EN/JA listing. Use only synthetic examples.
 - [ ] Confirm public privacy URL (initial candidate: https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md), policy accuracy and support contact.
 - [ ] Confirm third-party license obligations and owner decision on project source license.
 - [ ] Retrieve the CI-verified .ehpk from [GitHub Packages](distribution.md), pin its digest, install privately and verify exact build. Use Even CLI login/create/upload only when owner authorizes publication actions.
-- [ ] Register challenge submission under Routines; submit Publication Review; address issues; publish approved version before cutoff.
+- [ ] Follow the [portal sequence](../release/qa.md#execution-order) to submit for review with Routines selected. Verify registration and publish after approval before cutoff.
 - [ ] Verify public listing and contest submission status for the exact version; retain evidence.
 
 Suggested store tagline: One step at a time.  
