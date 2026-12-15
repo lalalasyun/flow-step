@@ -35,11 +35,13 @@ The deadline confirmed on 2026-12-15 is 2026-12-21 01:00 JST (2026-12-21 00:00 G
 
 ## Gate 3 — listing and publication
 
-- [ ] Confirm final app name and package ID uk.lalalasyun.flowstep; check availability, ownership and branding.
+- [x] Match registered FlowStep and uk.lalalasyun.flowstep to the project via the authenticated CLI and portal.
+- [ ] Confirm final branding and public developer details.
 - [x] Prepare 24x24 icon, required screenshots and EN/JA listing. Use only synthetic examples.
 - [ ] Confirm public privacy URL (initial candidate: https://github.com/lalalasyun/flow-step/blob/main/PRIVACY.md), policy accuracy and support contact.
 - [ ] Confirm third-party license obligations and owner decision on project source license.
-- [ ] Retrieve the CI-verified .ehpk from [GitHub Packages](distribution.md), pin its digest, install privately and verify exact build. Use Even CLI login/create/upload only when owner authorizes publication actions.
+- [x] Verify the [registered 0.1.3 EHPK](../release/evenhub-2026-12-15.md) against the pinned [GitHub Packages](distribution.md) download.
+- [ ] Complete any missing Beta checks after the reported Private Testing run. Use Even CLI login/create/upload only when owner authorizes publication actions.
 - [ ] Follow the [portal sequence](../release/qa.md#execution-order) to submit for review with Routines selected. Verify registration and publish after approval before cutoff.
 - [ ] Verify public listing and contest submission status for the exact version; retain evidence.
 

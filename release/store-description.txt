@@ -1,0 +1,3 @@
+Create everyday routines on your phone and follow one action at a time on your glasses. Start a routine, complete steps, use optional countdowns, pause and resume. Choose a morning, work-start or evening template, or create your own. Routine data stays in local app storage. No account or cloud sync required.
+
+スマートフォンで日常の手順を作成し、メガネで一つずつ確認できます。ステップごとのタイマー、中断・再開、実行履歴に対応。朝の準備、仕事開始、就寝前のテンプレートから始めることもできます。アカウント登録やクラウド同期は不要です。
