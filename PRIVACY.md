@@ -16,7 +16,7 @@ Storage confidentiality and backup behavior depend on the host/device. This app 
 
 ## Your choices
 
-Edit or delete routines on the phone. Use Settings → Delete all local data to reset FlowStep's local store. If saved data is unreadable, the recovery screen offers a confirmed reset. Device/host backup behavior is outside FlowStep's control.
+You can edit or delete routines on the phone. Deleting a routine leaves its history intact. Each record includes the routine name, start and end times, and whether you finished or cancelled. The phone shows the latest 10 records. To clear all saved data, including history, choose Settings → Delete all local data and confirm. This writes an empty value to FlowStep's storage key. If saved data is unreadable, the recovery screen offers a confirmed reset.
 
 ## Contact
 
@@ -26,4 +26,8 @@ For support or privacy questions, use https://github.com/lalalasyun/flow-step/is
 
 FlowStepはEven Hub向けの日常手順実行アプリです。ルーティン名・手順・タイマー・実行中の状態・言語設定・最近の実行履歴を、機能提供のために端末上のEven Hub SDK Storageへ保存する設計です。独自サーバー、アカウント登録、広告、独自アクセス解析、AI処理、クラウド同期はありません。Even Realities側のデータ処理は同社の規約・プライバシーポリシーに従います。
 
-アプリ内でルーティンの編集・削除、設定画面から全データの初期化ができます。履歴は最大100件です。保存データの暗号化・端末バックアップ・物理的な完全消去をアプリ独自に保証するものではありません。秘密情報や機微な個人情報を入力しないでください。問い合わせは上記GitHub Issuesへ（公開のため個人情報を記載しないでください）。
+スマートフォンでルーティンを編集・削除できます。ルーティンを削除しても、名前、開始・終了時刻、完了またはキャンセルの記録は履歴に残ります。最新100件まで保存し、画面には直近10件を表示します。
+
+履歴を含むすべての保存データを消すには、「設定」で「端末内データを全削除」を選び、確認画面で削除を確定してください。FlowStepの保存先に空の値を書き込みます。保存データを読み込めない場合は、復旧画面からも初期化できます。
+
+FlowStepは保存データの暗号化や物理的な完全消去を保証しません。バックアップの扱いは端末やホストアプリに依存します。秘密情報や機微な個人情報を入力しないでください。お問い合わせには上記のGitHub Issuesをご利用ください。投稿は公開されるため、個人情報やルーティンの内容は書かないでください。
