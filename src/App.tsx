@@ -1,4 +1,5 @@
 import { Help } from "./Help";
+import { completedToday } from "./domain/completedToday";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as v from "valibot";
 import type { Controller } from "./application/controller";
@@ -64,6 +65,7 @@ export function App({
   };
   const a = state.active;
   const recent = lastRunnableRoutine(state);
+  const completedIds = completedToday(state.history, now);
   const start = (routineId: string) => {
     void send({ type: "start", routineId, sessionId: newId() });
   };
@@ -198,6 +200,11 @@ export function App({
             <article key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div className="min-w-0 flex-1 basis-36 break-words">
                 <h3 className="break-words font-semibold">{r.name}</h3>
+                {completedIds.has(r.id) && (
+                  <p className="text-xs font-semibold text-primary">
+                    <span aria-hidden="true">✓</span> {t.completedToday}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {r.steps.length} ·{" "}
                   {r.steps
