@@ -38,6 +38,16 @@ for (const language of ["en", "ja"]) {
     await page.reload();
 
     await assign("Alpha", "", morning);
+    await assign("Gamma", "", morning);
+    await filter.selectOption({ label: morning });
+    await button(ja ? "上へ移動 · Gamma" : "Move up · Gamma").click();
+    await clear.click();
+    await expect(page.getByRole("article").getByRole("heading")).toHaveText([
+      "Gamma",
+      "Beta",
+      "Alpha",
+    ]);
+    await assign("Gamma", morning, "");
     await assign("Beta", "", evening);
     await page.reload();
     await filter.selectOption({ label: ungrouped });
@@ -49,8 +59,6 @@ for (const language of ["en", "ja"]) {
     await expect(routine("Beta")).toBeVisible();
 
     await assign("Alpha", morning, evening);
-    await assign("Gamma", "", morning);
-    await assign("Gamma", morning, "");
     await filter.selectOption({ label: evening });
     await expect(routine("Alpha")).toBeVisible();
     await expect(routine("Beta")).toBeVisible();

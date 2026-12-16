@@ -80,6 +80,29 @@ describe("glasses runtime regression", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps the scrolled target when the phone reorders during a display update", async () => {
+    const h = await harness(false);
+    try {
+      await h.controller.dispatch({
+        type: "save",
+        routine: { ...routine, id: "r2", name: "Work" },
+      });
+      h.emit({ textEvent: { eventType: OsEventTypeList.SCROLL_BOTTOM_EVENT } });
+      const moved = h.controller.dispatch({ type: "moveRoutine", id: "r1", delta: 1 });
+      h.emit({ sysEvent: {} });
+      expect(h.controller.getSnapshot().active).toBeNull();
+      await moved;
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.lastText()).toContain("Work");
+      expect(h.lastText()).toContain("1/2");
+      h.emit({ sysEvent: {} });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.controller.getSnapshot().active?.routine.id).toBe("r2");
+    } finally {
+      h.detach();
+    }
+  });
+
   it("starts from an R1 system click even when eventType is omitted", async () => {
     const h = await harness(false);
     try {
