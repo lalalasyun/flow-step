@@ -11,6 +11,7 @@ import {
 export type Token = { id: string; revision: number };
 export type Command =
   | { type: "save"; routine: Routine }
+  | { type: "setPinned"; id: string; pinned: boolean }
   | { type: "delete"; id: string }
   | { type: "start"; routineId: string; sessionId: string }
   | { type: "next" | "togglePause" | "cancel"; expected: Token }
@@ -44,8 +45,19 @@ export function transition(state: Snapshot, command: Command, now: number): Snap
       return {
         ...state,
         routines: exists
-          ? state.routines.map((r) => (r.id === routine.id ? routine : r))
+          ? state.routines.map((r) => (r.id === routine.id ? { ...r, ...routine } : r))
           : [...state.routines, routine],
+      };
+    }
+    case "setPinned": {
+      const target = state.routines.find((r) => r.id === command.id);
+      if (!target || !!target.pinned === command.pinned) return state;
+      const updated = { ...target };
+      if (command.pinned) updated.pinned = true;
+      else delete updated.pinned;
+      return {
+        ...state,
+        routines: state.routines.map((r) => (r === target ? updated : r)),
       };
     }
     case "delete":
@@ -60,7 +72,7 @@ export function transition(state: Snapshot, command: Command, now: number): Snap
         ...state,
         active: {
           id: command.sessionId,
-          routine,
+          routine: v.parse(RoutineSchema, routine),
           index: 0,
           status: "running",
           startedAt: now,

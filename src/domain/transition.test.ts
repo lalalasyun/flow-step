@@ -15,6 +15,24 @@ const base = () => transition(emptySnapshot("en"), { type: "save", routine }, 10
 const start = () => transition(base(), { type: "start", routineId: "r1", sessionId: "a1" }, 1000);
 
 describe("routine transitions", () => {
+  it("keeps pins local to saved rows, independent of drafts and active sessions", () => {
+    const original = v.parse(SnapshotSchema, base());
+    const pin = { type: "setPinned", id: routine.id, pinned: true } as const;
+    const pinned = transition(original, pin, 1);
+    const edited = transition(pinned, { type: "save", routine: { ...routine, name: "Edited" } }, 2);
+    expect(edited.routines[0].pinned).toBe(true);
+    const running = transition(edited, { type: "start", routineId: routine.id, sessionId: "s" }, 3);
+    expect(running.active?.routine).not.toHaveProperty("pinned");
+    const restored = v.parse(SnapshotSchema, JSON.parse(JSON.stringify(running)));
+    expect(restored.routines[0].pinned).toBe(true);
+    const unpinned = transition(restored, { ...pin, pinned: false }, 4);
+    expect(unpinned.active).toBe(restored.active);
+    expect(unpinned.routines[0]).not.toHaveProperty("pinned");
+    const deleted = transition(pinned, { type: "delete", id: routine.id }, 5);
+    expect(deleted).toEqual(emptySnapshot("en"));
+    expect(transition(deleted, pin, 6)).toBe(deleted);
+  });
+
   it("restores a deadline after a long absence without advancing automatically", () => {
     const s = start();
     expect(remaining(s.active!, 6000)).toBe(5000);
