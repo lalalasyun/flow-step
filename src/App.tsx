@@ -236,7 +236,7 @@ export function App({
                   <p className="text-sm text-muted-foreground">{t.empty}</p>
                 )}
                 <div className="divide-y divide-border">
-                  {homeRoutines.map((r) => (
+                  {homeRoutines.map((r, index) => (
                     <article
                       key={r.id}
                       className="flex flex-wrap items-center justify-between gap-2 py-2 sm:py-3"
@@ -256,6 +256,26 @@ export function App({
                             .slice(0, 80)}
                         </p>
                       </div>
+                      {state.routines.length > 1 && (
+                        <div className="flex gap-1">
+                          {([-1, 1] as const).map((delta) => (
+                            <Button
+                              key={delta}
+                              variant="outline"
+                              className="min-w-11 px-2"
+                              aria-label={`${delta === -1 ? t.moveUp : t.moveDown} · ${r.name}`}
+                              disabled={
+                                pending ||
+                                !homeRoutines[index + delta] ||
+                                !!homeRoutines[index + delta].pinned !== !!r.pinned
+                              }
+                              onClick={() => void send({ type: "moveRoutine", id: r.id, delta })}
+                            >
+                              {delta === -1 ? "↑" : "↓"}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
                       <div className="flex flex-wrap gap-1 max-sm:[&>button]:px-2 max-sm:[&>button]:min-w-11">
                         <Button
                           variant={r.pinned ? "outline" : "ghost"}

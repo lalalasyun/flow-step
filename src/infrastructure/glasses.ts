@@ -78,8 +78,8 @@ export async function attachGlasses(
   controller: Controller,
   report: (error: string) => void,
 ) {
-  let selection = 0;
   let displayed = controller.getSnapshot();
+  let selectedId = displayed.routines[0]?.id;
   let displayedSelection = 0;
   let shown = "";
   let busy = false;
@@ -116,7 +116,7 @@ export async function attachGlasses(
       }),
     ],
   });
-  shown = glassesText(displayed, selection, Date.now());
+  shown = glassesText(displayed, displayedSelection, Date.now());
   if (
     (await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page(shown)))) !== 0
   ) {
@@ -167,8 +167,12 @@ export async function attachGlasses(
         const refresh = forceRefresh;
         forceRefresh = false;
         const state = controller.getSnapshot();
-        selection = Math.max(0, Math.min(selection, state.routines.length - 1));
-        const index = selection;
+        const position = state.routines.findIndex((r) => r.id === selectedId);
+        const index =
+          position >= 0
+            ? position
+            : Math.max(0, Math.min(displayedSelection, state.routines.length - 1));
+        selectedId = state.routines[index]?.id;
         const content = glassesText(state, index, Date.now());
         if (content !== shown || refresh || needsRebuild) {
           slowSend = setTimeout(() => {
@@ -241,15 +245,20 @@ export async function attachGlasses(
       void render(true);
       return;
     }
-    if (displayed !== controller.getSnapshot() || selection !== displayedSelection) return;
+    if (
+      displayed !== controller.getSnapshot() ||
+      selectedId !== displayed.routines[displayedSelection]?.id
+    )
+      return;
     const a = displayed.active;
     let command: Command | undefined;
     if (input === "up" || input === "down") {
       if (!a) {
-        selection = Math.max(
+        const index = Math.max(
           0,
           Math.min(displayed.routines.length - 1, displayedSelection + (input === "up" ? -1 : 1)),
         );
+        selectedId = displayed.routines[index]?.id;
         void render();
       } else if (input === "down") {
         command = { type: "togglePause", expected: token(a) };

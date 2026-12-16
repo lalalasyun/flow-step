@@ -11,6 +11,7 @@ import {
 export type Token = { id: string; revision: number };
 export type Command =
   | { type: "save"; routine: Routine }
+  | { type: "moveRoutine"; id: string; delta: -1 | 1 }
   | { type: "setPinned"; id: string; pinned: boolean }
   | { type: "delete"; id: string }
   | { type: "start"; routineId: string; sessionId: string }
@@ -48,6 +49,19 @@ export function transition(state: Snapshot, command: Command, now: number): Snap
           ? state.routines.map((r) => (r.id === routine.id ? { ...r, ...routine } : r))
           : [...state.routines, routine],
       };
+    }
+    case "moveRoutine": {
+      const from = state.routines.findIndex((r) => r.id === command.id);
+      if (from < 0) return state;
+      // Home groups pins without changing the stored order of the other group.
+      let to = from + command.delta;
+      while (state.routines[to] && !!state.routines[to].pinned !== !!state.routines[from].pinned) {
+        to += command.delta;
+      }
+      if (!state.routines[to]) return state;
+      const routines = [...state.routines];
+      [routines[from], routines[to]] = [routines[to], routines[from]];
+      return { ...state, routines };
     }
     case "setPinned": {
       const target = state.routines.find((r) => r.id === command.id);

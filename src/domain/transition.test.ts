@@ -15,6 +15,19 @@ const base = () => transition(emptySnapshot("en"), { type: "save", routine }, 10
 const start = () => transition(base(), { type: "start", routineId: "r1", sessionId: "a1" }, 1000);
 
 describe("routine transitions", () => {
+  it("moves by ID without changing a live session or wrapping at either end", () => {
+    const state = transition(start(), { type: "save", routine: { ...routine, id: "r2" } }, 2000);
+    const move = (id: string, delta: -1 | 1) =>
+      transition(state, { type: "moveRoutine", id, delta }, 3000);
+    expect(move("missing", 1)).toBe(state);
+    expect(move("r1", -1)).toBe(state);
+    expect(move("r2", 1)).toBe(state);
+    const moved = move("r1", 1);
+    expect(moved.active).toBe(state.active);
+    expect(moved.routines.map((r) => r.id)).toEqual(["r2", "r1"]);
+    expect(state.routines.map((r) => r.id)).toEqual(["r1", "r2"]);
+  });
+
   it("keeps pins local to saved rows, independent of drafts and active sessions", () => {
     const original = v.parse(SnapshotSchema, base());
     const pin = { type: "setPinned", id: routine.id, pinned: true } as const;
