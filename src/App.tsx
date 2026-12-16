@@ -62,6 +62,9 @@ export function App({
     }
   };
   const a = state.active;
+  const homeRoutines = [...state.routines].sort(
+    (left, right) => Number(!!right.pinned) - Number(!!left.pinned),
+  );
   const timer = a ? formatRemaining(remaining(a, now)) : "";
   const save = async () => {
     const parsed = v.safeParse(RoutineSchema, draft);
@@ -183,9 +186,9 @@ export function App({
         </div>
         {state.routines.length === 0 && <p className="text-sm text-muted-foreground">{t.empty}</p>}
         <div className="divide-y divide-border">
-          {state.routines.map((r) => (
+          {homeRoutines.map((r) => (
             <article key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-36 break-words">
                 <h3 className="break-words font-semibold">{r.name}</h3>
                 <p className="text-xs text-muted-foreground">
                   {r.steps.length} ·{" "}
@@ -195,7 +198,15 @@ export function App({
                     .slice(0, 80)}
                 </p>
               </div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
+                <Button
+                  variant={r.pinned ? "outline" : "ghost"}
+                  className="px-2"
+                  disabled={pending}
+                  onClick={() => void send({ type: "setPinned", id: r.id, pinned: !r.pinned })}
+                >
+                  {r.pinned ? t.unpin : t.pin}
+                </Button>
                 <Button
                   variant="outline"
                   disabled={pending || !!a}

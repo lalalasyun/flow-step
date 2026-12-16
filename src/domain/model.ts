@@ -41,7 +41,10 @@ export const SnapshotSchema = v.pipe(
   v.object({
     version: v.literal(1),
     language: LanguageSchema,
-    routines: v.pipe(v.array(RoutineSchema), v.maxLength(30)),
+    routines: v.pipe(
+      v.array(v.object({ ...RoutineSchema.entries, pinned: v.optional(v.boolean()) })),
+      v.maxLength(30),
+    ),
     active: v.nullable(SessionSchema),
     history: v.pipe(v.array(HistorySchema), v.maxLength(100)),
   }),
