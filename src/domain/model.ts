@@ -18,6 +18,7 @@ const steps = v.pipe(v.array(StepSchema), v.minLength(1), v.maxLength(20));
 export const RoutineSchema = v.object({
   id,
   name: title,
+  group: v.optional(title),
   steps,
 });
 const SessionSchema = v.object({

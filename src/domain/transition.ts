@@ -13,6 +13,7 @@ export type Command =
   | { type: "save"; routine: Routine }
   | { type: "setPinned"; id: string; pinned: boolean }
   | { type: "delete"; id: string }
+  | { type: "deleteGroup"; group: string }
   | { type: "start"; routineId: string; sessionId: string }
   | { type: "next" | "togglePause" | "cancel"; expected: Token }
   | { type: "language"; language: Language }
@@ -58,6 +59,19 @@ export function transition(state: Snapshot, command: Command, now: number): Snap
       return {
         ...state,
         routines: state.routines.map((r) => (r === target ? updated : r)),
+      };
+    }
+    case "deleteGroup": {
+      const ungroup = (routine: Routine) => {
+        if (routine.group !== command.group) return routine;
+        const copy = { ...routine };
+        delete copy.group;
+        return copy;
+      };
+      return {
+        ...state,
+        routines: state.routines.map(ungroup),
+        active: a && { ...a, routine: ungroup(a.routine) },
       };
     }
     case "delete":

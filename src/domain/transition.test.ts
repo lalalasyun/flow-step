@@ -33,6 +33,28 @@ describe("routine transitions", () => {
     expect(transition(deleted, pin, 6)).toBe(deleted);
   });
 
+  it("removes only the group, preserving order, active progress and other groups", () => {
+    const grouped = { ...routine, group: "Work" };
+    const other = { ...routine, id: "r2", group: "Night" };
+    const state = { ...base(), routines: [grouped, other] };
+    const running = transition(
+      state,
+      { type: "start", routineId: routine.id, sessionId: "a1" },
+      1000,
+    );
+    const result = transition(running, { type: "deleteGroup", group: "Work" }, 2000);
+    expect(result).toEqual({ ...start(), routines: [routine, other] });
+    expect(running.active?.routine.group).toBe("Work");
+  });
+
+  it("validates group names in stored routines", () => {
+    for (const group of ["   ", "x".repeat(61), 123]) {
+      expect(
+        v.safeParse(SnapshotSchema, { ...base(), routines: [{ ...routine, group }] }).success,
+      ).toBe(false);
+    }
+  });
+
   it("restores a deadline after a long absence without advancing automatically", () => {
     const s = start();
     expect(remaining(s.active!, 6000)).toBe(5000);

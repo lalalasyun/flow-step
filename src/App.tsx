@@ -34,6 +34,9 @@ export function App({
   const atRoutineLimit = state.routines.length >= 30;
   const [tab, setTab] = useState<(typeof tabs)[number]>("home");
   const [draft, setDraft] = useState<Routine | null>(null);
+  const [filter, setFilter] = useState("");
+  const groups = [...new Set(state.routines.map((r) => r.group ?? ""))].sort();
+  const selectedGroup = filter.slice("group:".length);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -76,14 +79,21 @@ export function App({
   const homeRoutines = [...state.routines].sort(
     (left, right) => Number(!!right.pinned) - Number(!!left.pinned),
   );
+  const visible = homeRoutines.filter((r) => !filter || filter === "group:" + (r.group ?? ""));
   const timer = a ? formatRemaining(remaining(a, now)) : "";
   const save = async () => {
-    const parsed = v.safeParse(RoutineSchema, draft);
+    const parsed = v.safeParse(
+      RoutineSchema,
+      draft && { ...draft, group: draft.group?.trim() || undefined },
+    );
     if (!parsed.success) {
       setError(t.invalid);
       return;
     }
-    if (await send({ type: "save", routine: parsed.output })) setDraft(null);
+    if (await send({ type: "save", routine: parsed.output })) {
+      if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
+      setDraft(null);
+    }
   };
   const updateStep = (index: number, change: Partial<Routine["steps"][number]>) =>
     setDraft((old) =>
@@ -235,14 +245,55 @@ export function App({
                 {state.routines.length === 0 && (
                   <p className="text-sm text-muted-foreground">{t.empty}</p>
                 )}
+                {groups.length > 0 && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-40 flex-1 text-sm font-medium">
+                      {t.filterGroup}
+                      <select
+                        className={field}
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                      >
+                        <option value="">{t.all}</option>
+                        {groups.map((group) => (
+                          <option key={group} value={"group:" + group}>
+                            {group || t.ungrouped}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {filter && (
+                      <Button variant="outline" onClick={() => setFilter("")}>
+                        {t.clearFilter}
+                      </Button>
+                    )}
+                    {selectedGroup && (
+                      <Button
+                        variant="ghost"
+                        className="text-destructive"
+                        disabled={pending || !!draft}
+                        onClick={async () => {
+                          if (
+                            confirm(t.deleteGroupConfirm(selectedGroup)) &&
+                            (await send({ type: "deleteGroup", group: selectedGroup }))
+                          )
+                            setFilter("");
+                        }}
+                      >
+                        {t.deleteGroup}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <div className="divide-y divide-border">
-                  {homeRoutines.map((r) => (
+                  {visible.map((r) => (
                     <article
                       key={r.id}
                       className="flex flex-wrap items-center justify-between gap-2 py-2 sm:py-3"
                     >
                       <div className="min-w-0 flex-1 basis-36 break-words">
                         <h3 className="break-words font-semibold">{r.name}</h3>
+                        <p className="break-words text-sm text-primary">{r.group ?? t.ungrouped}</p>
                         {completedIds.has(r.id) && (
                           <p className="text-xs font-semibold text-primary">
                             <span aria-hidden="true">✓</span> {t.completedToday}
@@ -284,8 +335,13 @@ export function App({
                         <Button
                           variant="ghost"
                           disabled={pending || a?.routine.id === r.id}
-                          onClick={() => {
-                            if (confirm(t.deleteConfirm)) void send({ type: "delete", id: r.id });
+                          onClick={async () => {
+                            if (
+                              confirm(t.deleteConfirm) &&
+                              (await send({ type: "delete", id: r.id })) &&
+                              visible.length === 1
+                            )
+                              setFilter("");
                           }}
                         >
                           {t.remove}
@@ -316,6 +372,22 @@ export function App({
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                       />
                     </label>
+                    <label className="block text-sm font-medium">
+                      {t.group}
+                      <input
+                        className={field}
+                        list="routine-groups"
+                        maxLength={60}
+                        placeholder={t.ungrouped}
+                        value={draft.group ?? ""}
+                        onChange={(e) => setDraft({ ...draft, group: e.target.value })}
+                      />
+                    </label>
+                    <datalist id="routine-groups">
+                      {[...new Set([...t.suggestions, ...groups])].filter(Boolean).map((group) => (
+                        <option key={group} value={group} />
+                      ))}
+                    </datalist>
                     {draft.steps.map((s, i) => (
                       <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
                         <label className="block text-sm">
@@ -451,7 +523,10 @@ export function App({
                 onClick={() => {
                   if (confirm(t.clearConfirm)) {
                     void send({ type: "clear" }).then((ok) => {
-                      if (ok) setDraft(null);
+                      if (ok) {
+                        setFilter("");
+                        setDraft(null);
+                      }
                     });
                   }
                 }}
