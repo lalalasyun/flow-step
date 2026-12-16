@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+test("start a fresh run from the bilingual last run card", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?preview=1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("New routine").click();
+  await page.getByLabel("Routine name").fill("Sample");
+  await page.getByLabel("Step 1", { exact: true }).fill("First");
+  await button("Add step").click();
+  await page.getByLabel("Step 2", { exact: true }).fill("Second");
+  await button("Save routine").click();
+  await expect(button("Start from step 1")).toHaveCount(0);
+  await button("Start").click();
+  await button("Complete step").click();
+  await button("Complete step").click();
+  await expect(page.getByRole("region", { name: "Last run" })).toContainText("Sample");
+  await page.reload();
+  await expect(button("Start from step 1")).toBeInViewport({ ratio: 1 });
+  await page.getByLabel("Language").selectOption("ja");
+  const again = button("最初から開始");
+  await expect(page.getByRole("region", { name: "前回のルーティン" })).toContainText("Sample");
+  await expect(again).toBeInViewport({ ratio: 1 });
+  await again.click();
+  await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await button("中断").click();
+  await expect(again).toHaveCount(0);
+  await button("再開").click();
+  await button("ステップ完了").click();
+  await button("ステップ完了").click();
+  await expect(again).toBeVisible();
+});

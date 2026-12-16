@@ -108,6 +108,7 @@ export function transition(state: Snapshot, command: Command, now: number): Snap
       }
       const entry = {
         id: a.id,
+        routineId: a.routine.id,
         name: a.routine.name,
         startedAt: a.startedAt,
         finishedAt: Math.max(now, a.startedAt),

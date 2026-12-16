@@ -32,6 +32,7 @@ const SessionSchema = v.object({
 });
 const HistorySchema = v.object({
   id,
+  routineId: v.optional(id),
   name: title,
   startedAt: timestamp,
   finishedAt: timestamp,
@@ -66,6 +67,16 @@ export type Routine = v.InferOutput<typeof RoutineSchema>;
 export type Step = v.InferOutput<typeof StepSchema>;
 export type Snapshot = v.InferOutput<typeof SnapshotSchema>;
 export type Session = NonNullable<Snapshot["active"]>;
+
+export function lastRunnableRoutine(state: Snapshot): Routine | undefined {
+  if (state.active) return;
+  for (const entry of state.history) {
+    // Older records only have a name, which can be reused after deletion.
+    if (!entry.routineId) continue;
+    const routine = state.routines.find((r) => r.id === entry.routineId);
+    if (routine) return routine;
+  }
+}
 
 export const emptySnapshot = (language: Language): Snapshot => ({
   version: 1,

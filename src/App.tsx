@@ -4,7 +4,7 @@ import * as v from "valibot";
 import type { Controller } from "./application/controller";
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
-import { newId, RoutineSchema, type Routine } from "./domain/model";
+import { lastRunnableRoutine, newId, RoutineSchema, type Routine } from "./domain/model";
 import { remaining, token, type Command } from "./domain/transition";
 import { makeTemplates } from "./domain/templates";
 import { copy } from "./i18n";
@@ -62,6 +62,10 @@ export function App({
     }
   };
   const a = state.active;
+  const recent = lastRunnableRoutine(state);
+  const start = (routineId: string) => {
+    void send({ type: "start", routineId, sessionId: newId() });
+  };
   const timer = a ? formatRemaining(remaining(a, now)) : "";
   const save = async () => {
     const parsed = v.safeParse(RoutineSchema, draft);
@@ -116,6 +120,17 @@ export function App({
         >
           {error || deviceError}
         </p>
+      )}
+      {recent && (
+        <Card aria-label={t.lastRun} className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-auto">
+            <h2 className="text-sm text-muted-foreground">{t.lastRun}</h2>
+            <p className="break-words text-lg font-semibold">{recent.name}</p>
+          </div>
+          <Button disabled={pending} onClick={() => start(recent.id)}>
+            {t.runAgain}
+          </Button>
+        </Card>
       )}
       {a && (
         <Card className="border-0 bg-[#142d21] text-white">
@@ -196,13 +211,7 @@ export function App({
                 </p>
               </div>
               <div className="flex gap-1">
-                <Button
-                  variant="outline"
-                  disabled={pending || !!a}
-                  onClick={() => {
-                    void send({ type: "start", routineId: r.id, sessionId: newId() });
-                  }}
-                >
+                <Button variant="outline" disabled={pending || !!a} onClick={() => start(r.id)}>
                   {t.start}
                 </Button>
                 <Button
