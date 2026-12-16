@@ -29,6 +29,7 @@ export function App({
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const t = copy[state.language];
+  const atRoutineLimit = state.routines.length >= 30;
   const [draft, setDraft] = useState<Routine | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -89,8 +90,8 @@ export function App({
       return { ...old, steps };
     });
 
-  return (
-    <main className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+  const content = (
+    <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 overflow-y-auto px-4 py-8">
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="text-xs font-semibold tracking-[.23em] text-primary">FLOWSTEP / 01</div>
@@ -187,15 +188,7 @@ export function App({
         </Card>
       )}
       <Card>
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t.routines}</h2>
-          <Button
-            disabled={pending || state.routines.length >= 30}
-            onClick={() => setDraft(blank())}
-          >
-            {t.add}
-          </Button>
-        </div>
+        <h2 className="mb-4 text-lg font-semibold">{t.routines}</h2>
         {state.routines.length === 0 && <p className="text-sm text-muted-foreground">{t.empty}</p>}
         <div className="divide-y divide-border">
           {state.routines.map((r) => (
@@ -248,6 +241,7 @@ export function App({
             <label className="block text-sm font-medium">
               {t.name}
               <input
+                autoFocus
                 className={field}
                 required
                 maxLength={60}
@@ -340,7 +334,7 @@ export function App({
               onClick={() =>
                 setDraft({ ...r, id: newId(), steps: r.steps.map((s) => ({ ...s, id: newId() })) })
               }
-              disabled={pending || state.routines.length >= 30}
+              disabled={pending || atRoutineLimit}
             >
               {r.name}
             </Button>
@@ -391,5 +385,28 @@ export function App({
         <Help language={state.language} />
       </Card>
     </main>
+  );
+
+  return (
+    <div className="flex h-dvh flex-col pb-[env(safe-area-inset-bottom)]">
+      {content}
+      {!draft && (
+        <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center justify-end gap-3 border-t border-border bg-card px-4 py-2">
+          {atRoutineLimit && (
+            <p id="routine-limit" role="status" className="text-sm text-muted-foreground">
+              {t.routineLimit}
+            </p>
+          )}
+          <Button
+            className="shrink-0"
+            disabled={pending || atRoutineLimit}
+            aria-describedby={atRoutineLimit ? "routine-limit" : undefined}
+            onClick={() => setDraft(blank())}
+          >
+            {t.add}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
