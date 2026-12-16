@@ -1,5 +1,8 @@
 export const copy = {
   en: {
+    home: "Home",
+    historyTab: "History",
+    language: "Language",
     tagline: "One step at a time.",
     routines: "Your routines",
     add: "New routine",
@@ -57,6 +60,9 @@ export const copy = {
     moveDown: "Move down",
   },
   ja: {
+    home: "ホーム",
+    historyTab: "履歴",
+    language: "言語",
     tagline: "次の行動に、集中する。",
     routines: "ルーティン",
     add: "新規作成",
