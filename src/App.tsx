@@ -1,6 +1,6 @@
 import { Help } from "./Help";
 import { completedToday } from "./domain/completedToday";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as v from "valibot";
 import type { Controller } from "./application/controller";
 import { Button } from "./components/ui/button";
@@ -66,6 +66,8 @@ export function App({
     }
   };
   const a = state.active;
+  const execution = useRef<HTMLElement>(null);
+  const status = a?.status === "paused" ? t.paused : t.active;
   const recent = lastRunnableRoutine(state);
   const completedIds = completedToday(state.history, now);
   const start = (routineId: string) => {
@@ -99,6 +101,26 @@ export function App({
 
   return (
     <div className="flex h-dvh flex-col">
+      {tab === "home" && a && (
+        <button
+          type="button"
+          className="mx-auto block w-full max-w-2xl shrink-0 bg-primary px-4 py-2 text-left text-primary-foreground shadow-md"
+          onClick={() => {
+            execution.current?.focus({ preventScroll: true });
+            execution.current?.scrollIntoView({ block: "start" });
+          }}
+        >
+          <span className="flex items-center gap-2 text-sm">
+            <span className="shrink-0 text-green-200">{status}</span>
+            <span className="truncate">{a.routine.name}</span>
+            <span className="ml-auto shrink-0 tabular-nums">
+              {a.index + 1}/{a.routine.steps.length}
+            </span>
+          </span>
+          <span className="block truncate font-semibold">{a.routine.steps[a.index].title}</span>
+          <span className="block text-sm underline">{t.backToSession}</span>
+        </button>
+      )}
       <main key={tab} className="flex-1 overflow-y-auto [overflow-wrap:anywhere]">
         <div className="mx-auto max-w-2xl space-y-3 px-3 py-3 sm:space-y-5 sm:px-4 sm:py-6">
           <header className="flex items-start justify-between gap-3">
@@ -150,10 +172,10 @@ export function App({
                 </Card>
               )}
               {a && (
-                <Card className="border-0 bg-[#142d21] text-white">
+                <Card ref={execution} tabIndex={-1} className="border-0 bg-[#142d21] text-white">
                   <div className="flex items-center justify-between text-xs tracking-wider text-green-200">
                     <span>
-                      {t.active} · {a.routine.name}
+                      {status} · {a.routine.name}
                     </span>
                     <span>
                       {a.index + 1}/{a.routine.steps.length}
