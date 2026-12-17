@@ -1,3 +1,4 @@
+import { RoutineActions } from "./RoutineActions";
 import { Help } from "./Help";
 import { completedToday } from "./domain/completedToday";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -360,27 +361,18 @@ export function App({
                         >
                           {r.pinned ? t.unpin : t.pin}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          disabled={pending}
-                          onClick={() => setDraft({ ...r, steps: r.steps.map((s) => ({ ...s })) })}
-                        >
-                          {t.edit}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          disabled={pending || a?.routine.id === r.id}
-                          onClick={async () => {
-                            if (
-                              confirm(t.deleteConfirm) &&
-                              (await send({ type: "delete", id: r.id })) &&
-                              visible.length === 1
-                            )
+                        <RoutineActions
+                          routine={r}
+                          t={t}
+                          pending={pending}
+                          atLimit={atRoutineLimit}
+                          active={a?.routine.id === r.id}
+                          onDraft={setDraft}
+                          onDelete={async () => {
+                            if ((await send({ type: "delete", id: r.id })) && visible.length === 1)
                               setFilter("");
                           }}
-                        >
-                          {t.remove}
-                        </Button>
+                        />
                       </div>
                     </article>
                   ))}

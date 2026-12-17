@@ -42,12 +42,17 @@ for (const language of ["en", "ja"] as const) {
     await page.getByRole("button", { name: t.save }).click();
     await expect(create).toBeDisabled();
     await expect(create).toHaveAccessibleDescription(t.routineLimit);
-    await expect(page.getByText(t.routineLimit)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(t.routineLimit).filter({ visible: true })).toBeInViewport({
+      ratio: 1,
+    });
     await expect(last.getByRole("heading")).toHaveText("30");
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
     const row = await last.boundingBox();
     expect(row!.y + row!.height).toBeLessThanOrEqual((await create.boundingBox())!.y);
+    await last.getByRole("button", { name: t.actions }).click();
+    await expect(last.getByText(t.routineLimit)).toBeVisible();
+    await expect(last.getByRole("button", { name: t.duplicate })).toBeDisabled();
     page.once("dialog", (dialog) => dialog.accept());
     await last.getByRole("button", { name: t.remove, exact: true }).click();
     await expect(create).toBeEnabled();

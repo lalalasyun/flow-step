@@ -15,6 +15,7 @@ test("pin, edit, restore and delete routines in English and Japanese", async ({ 
     rows.filter({ hasText: title }).getByRole("button", { name, exact: true });
   await action("Third", "Pin").click();
   await expect(names).toHaveText(["Third", "First", "Second"]);
+  await action("Third", "Routine actions · Third").click();
   await action("Third", "Edit").click();
   await page.getByLabel("Routine name").fill("Edited");
   await page.getByRole("button", { name: "Save routine" }).click();
@@ -28,8 +29,11 @@ test("pin, edit, restore and delete routines in English and Japanese", async ({ 
   await action("Second", "固定解除").click();
   await expect(names).toHaveText(["Edited", "First", "Second"]);
   await action("Edited", "開始").click();
+  await action("Edited", "ルーティンの操作 · Edited").click();
   await expect(action("Edited", "削除")).toBeDisabled();
+  await action("Edited", "キャンセル").click();
   await page.getByRole("button", { name: "ステップ完了" }).click();
+  await action("Edited", "ルーティンの操作 · Edited").click();
   page.once("dialog", (dialog) => dialog.accept());
   await action("Edited", "削除").click();
   await expect(names).toHaveText(["First", "Second"]);

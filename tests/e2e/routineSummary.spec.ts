@@ -35,6 +35,7 @@ for (const language of ["en", "ja"] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,
     );
+    await mixed.getByRole("button", { name: t.actions }).click();
     await mixed.getByRole("button", { name: t.edit, exact: true }).click();
     await page.getByLabel(t.seconds).nth(1).fill("55");
     await page.getByRole("button", { name: t.save }).click();

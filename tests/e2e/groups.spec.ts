@@ -16,6 +16,9 @@ for (const language of ["en", "ja"]) {
       page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
     const assign = async (name: string, previous: string, next: string) => {
       await routine(name)
+        .getByRole("button", { name: ja ? "ルーティンの操作" : "Routine actions" })
+        .click();
+      await routine(name)
         .getByRole("button", { name: ja ? "編集" : "Edit" })
         .click();
       await expect(group).toHaveValue(previous);
