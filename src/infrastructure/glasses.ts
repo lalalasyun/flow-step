@@ -31,17 +31,67 @@ export function formatRemaining(ms: number | null) {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 
+// The page is 576×288 with 8px padding: about ten 28px lines across 560px.
+// Widths are estimated from the simulator framebuffer (17.7px per full-width
+// glyph, ~8.2px per half-width glyph) so a line stays inside the container.
+export const G2_LINE_UNITS = 54;
+export function g2TextUnits(text: string): number {
+  return Array.from(text).reduce((units, char) => {
+    const code = char.codePointAt(0) ?? 0;
+    if (code >= 0x2e80) return units + 2.2;
+    if (char === " ") return units + 0.6;
+    if ((char >= "A" && char <= "Z") || (char >= "0" && char <= "9")) return units + 1.3;
+    return units + 1;
+  }, 0);
+}
+
+// Break on spaces for Latin text and between characters for Japanese. The last
+// line ends with an ellipsis rather than letting the renderer clip it.
+function stepTitleLines(title: string, count = 2): string[] {
+  const lines: string[] = [];
+  let rest = title.trim();
+  while (rest && lines.length < count) {
+    let head = "";
+    for (const char of rest) {
+      if (g2TextUnits(head + char) > G2_LINE_UNITS) break;
+      head += char;
+    }
+    if (head.length >= rest.length) {
+      lines.push(rest);
+      rest = "";
+      break;
+    }
+    const space = head.lastIndexOf(" ");
+    lines.push(rest.slice(0, space > 0 ? space : head.length).trimEnd());
+    rest = rest.slice(space > 0 ? space + 1 : head.length).trimStart();
+  }
+  if (rest) {
+    let last = lines[count - 1];
+    while (last && g2TextUnits(last + "…") > G2_LINE_UNITS)
+      last = Array.from(last).slice(0, -1).join("");
+    lines[count - 1] = last.trimEnd() + "…";
+  }
+  return lines;
+}
+
 export function glassesText(s: Snapshot, selected: number, now: number): string {
   const ja = s.language === "ja";
   const a = s.active;
   if (a) {
+    // The current action owns the first two lines and never moves. Progress,
+    // routine name and hints follow as secondary information.
+    const title = stepTitleLines(a.routine.steps[a.index].title);
     const time = formatRemaining(remaining(a, now));
+    const meta = [`${a.index + 1}/${a.routine.steps.length}`, time]
+      .concat(time === "00:00" ? [ja ? "時間です" : "Time is up"] : [])
+      .filter(Boolean)
+      .join("   ·   ");
     return [
-      "FLOWSTEP   " + (a.index + 1) + "/" + a.routine.steps.length,
-      shorten(a.routine.name, 24),
+      title[0] ?? "",
+      title[1] ?? "",
       "",
-      a.routine.steps[a.index].title,
-      time ? time + (time === "00:00" ? (ja ? "  時間です" : "  Time is up") : "") : "",
+      meta,
+      shorten(a.routine.name, 24),
       "",
       a.status === "paused"
         ? ja
