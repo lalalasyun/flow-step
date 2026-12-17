@@ -1,5 +1,6 @@
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
+import type { Ref } from "react";
 import { newId, type Routine } from "./domain/model";
 import type { copy } from "./i18n";
 
@@ -12,6 +13,7 @@ export function RoutineEditor({
   pending,
   error,
   groups,
+  saveButton,
   onChange,
   onSave,
   onCancel,
@@ -22,6 +24,7 @@ export function RoutineEditor({
   pending: boolean;
   error: string;
   groups: string[];
+  saveButton: Ref<HTMLButtonElement>;
   onChange: (draft: Routine) => void;
   onSave: () => Promise<void>;
   onCancel: () => void;
@@ -152,7 +155,7 @@ export function RoutineEditor({
             {t.addStep}
           </Button>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
+            <Button ref={saveButton} type="submit" disabled={pending}>
               {t.save}
             </Button>
             <Button variant="ghost" disabled={pending} onClick={onCancel}>

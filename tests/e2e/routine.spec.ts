@@ -43,9 +43,10 @@ test("create, run, reload, complete and clear a routine in preview", async ({ pa
 test("switch language and restore preference", async ({ page }) => {
   await page.goto("/?preview=1");
   await page.getByLabel("Language").selectOption("ja");
-  await expect(page.getByRole("heading", { name: "ルーティン", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.getByRole("heading", { name: "はじめに", exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "ルーティン", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "はじめに", exact: true })).toBeVisible();
 });
 
 test("embedded phone UI declares fixed scale and focus-safe fields", async ({ page }) => {
