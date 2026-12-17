@@ -73,8 +73,15 @@ export function App({
   const status = a?.status === "paused" ? t.paused : t.active;
   const recent = lastRunnableRoutine(state);
   const completedIds = completedToday(state.history, now);
-  const start = (routineId: string) => {
-    void send({ type: "start", routineId, sessionId: newId() });
+  const starting = useRef(false);
+  const start = async (routineId: string) => {
+    if (starting.current || pending || a) return;
+    starting.current = true;
+    try {
+      await send({ type: "start", routineId, sessionId: newId() });
+    } finally {
+      starting.current = false;
+    }
   };
   const homeRoutines = [...state.routines].sort(
     (left, right) => Number(!!right.pinned) - Number(!!left.pinned),
@@ -176,7 +183,7 @@ export function App({
                     <h2 className="text-sm text-muted-foreground">{t.lastRun}</h2>
                     <p className="break-words text-lg font-semibold">{recent.name}</p>
                   </div>
-                  <Button disabled={pending} onClick={() => start(recent.id)}>
+                  <Button disabled={pending} onClick={() => void start(recent.id)}>
                     {t.runAgain}
                   </Button>
                 </Card>
@@ -287,25 +294,33 @@ export function App({
                 )}
                 <div className="divide-y divide-border">
                   {visible.map((r, index) => (
-                    <article
-                      key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2 sm:py-3"
-                    >
-                      <div className="min-w-0 flex-1 basis-36 break-words">
-                        <h3 className="break-words font-semibold">{r.name}</h3>
-                        <p className="break-words text-sm text-primary">{r.group ?? t.ungrouped}</p>
-                        {completedIds.has(r.id) && (
-                          <p className="text-xs font-semibold text-primary">
-                            <span aria-hidden="true">✓</span> {t.completedToday}
+                    <article key={r.id} className="flex flex-wrap items-center gap-2 py-2 sm:py-3">
+                      <div className="flex w-full items-center gap-2">
+                        <div className="min-w-0 flex-1 break-words">
+                          <h3 className="break-words font-semibold">{r.name}</h3>
+                          <p className="break-words text-sm text-primary">
+                            {r.group ?? t.ungrouped}
                           </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          {r.steps.length} ·{" "}
-                          {r.steps
-                            .map((s) => s.title)
-                            .join(" → ")
-                            .slice(0, 80)}
-                        </p>
+                          {completedIds.has(r.id) && (
+                            <p className="text-xs font-semibold text-primary">
+                              <span aria-hidden="true">✓</span> {t.completedToday}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {r.steps.length} ·{" "}
+                            {r.steps
+                              .map((s) => s.title)
+                              .join(" → ")
+                              .slice(0, 80)}
+                          </p>
+                        </div>
+                        <Button
+                          className="min-w-20 shrink-0"
+                          disabled={pending || !!a}
+                          onClick={() => void start(r.id)}
+                        >
+                          {t.start}
+                        </Button>
                       </div>
                       {state.routines.length > 1 && (
                         <div className="flex gap-1">
@@ -344,13 +359,6 @@ export function App({
                           }
                         >
                           {r.pinned ? t.unpin : t.pin}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          disabled={pending || !!a}
-                          onClick={() => start(r.id)}
-                        >
-                          {t.start}
                         </Button>
                         <Button
                           variant="ghost"
