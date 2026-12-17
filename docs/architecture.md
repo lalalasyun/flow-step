@@ -42,6 +42,10 @@ Running timers store deadline (wall clock). Paused timers store remaining millis
 
 Idle: scroll up/down to select, tap to start. Running: tap to complete, scroll down to pause. Paused: tap or scroll down to resume. Cancel/edit/delete on phone only. Text capture delivers a single press on sysEvent, including omitted eventType (CLICK_EVENT = 0); textEvent handles scroll boundaries. Do not default unrelated payloads to clicks. Debounce tap bursts and reject commands while a mutation or a new step/selection is pending; a timer-only update must not block valid input. Root double-click requests the native confirmation via shutDownPageContainer(1), without clearing the session. Use textContainerUpgrade on the existing capture container; serialize transport writes and recover via rebuildPageContainer after a failed update. A hung transport is reported after 8 seconds; do not overlap another send while the first is unresolved. If the host does not recover, reopen the plugin. Actual behavior needs hardware verification.
 
+## G2 display
+
+The active screen puts the current step title in the first two lines and the progress, timer, routine name and input hints below it; long titles are wrapped and elided before the update is sent. The title position never depends on the step state. See [G2 display](g2-display.md).
+
 ## External traffic
 
 The production code does not implement network requests to a third-party backend. All assets, policy and third-party notices are packaged. No external font, script or analytics. The Even host may perform its own network traffic and platform analytics; not controlled by FlowStep. Validate the production package, CSP and actual host network behavior on device.
