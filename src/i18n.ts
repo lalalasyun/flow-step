@@ -1,3 +1,5 @@
+import type { Language, Step } from "./domain/model";
+
 export const copy = {
   en: {
     home: "Home",
@@ -26,6 +28,9 @@ export const copy = {
     deleteGroupConfirm: (name: string) =>
       `Delete “${name}”? All routines in this group will be kept as ungrouped.`,
     step: "Step",
+    stepCount: (count: number) => `${count} ${count === 1 ? "step" : "steps"}`,
+    timerTotal: "Timer total",
+    duration: (minutes: number, seconds: number) => `${minutes}m ${seconds}s`,
     seconds: "Seconds (optional)",
     addStep: "Add step",
     save: "Save routine",
@@ -97,6 +102,9 @@ export const copy = {
     deleteGroupConfirm: (name: string) =>
       `「${name}」を削除しますか？このグループのルーティンはすべて未分類として残ります。`,
     step: "ステップ",
+    stepCount: (count: number) => `${count}ステップ`,
+    timerTotal: "タイマー計",
+    duration: (minutes: number, seconds: number) => `${minutes}分${seconds}秒`,
     seconds: "秒数（任意）",
     addStep: "ステップ追加",
     save: "保存",
@@ -142,3 +150,12 @@ export const copy = {
     moveDown: "下へ移動",
   },
 } as const;
+
+export function routineSummary(steps: readonly Step[], language: Language) {
+  const t = copy[language];
+  const count = t.stepCount(steps.length);
+  const total = steps.reduce((sum, step) => sum + (step.seconds ?? 0), 0);
+  if (!total) return count;
+  const label = steps.some((step) => step.seconds === null) ? `${t.timerTotal} ` : "";
+  return `${count} · ${label}${t.duration(Math.floor(total / 60), total % 60)}`;
+}

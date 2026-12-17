@@ -8,7 +8,7 @@ import { Card } from "./components/ui/card";
 import { lastRunnableRoutine, newId, RoutineSchema, type Routine } from "./domain/model";
 import { remaining, token, type Command } from "./domain/transition";
 import { makeTemplates } from "./domain/templates";
-import { copy } from "./i18n";
+import { copy, routineSummary } from "./i18n";
 import { formatRemaining, glassesText } from "./infrastructure/glasses";
 import { onForegroundRecovery } from "./infrastructure/lifecycle";
 
@@ -307,7 +307,7 @@ export function App({
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground">
-                            {r.steps.length} ·{" "}
+                            <span>{routineSummary(r.steps, state.language)}</span> ·{" "}
                             {r.steps
                               .map((s) => s.title)
                               .join(" → ")
