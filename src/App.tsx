@@ -1,5 +1,6 @@
 import { RoutineActions } from "./RoutineActions";
 import { Help } from "./Help";
+import { Toast, useToast } from "./Toast";
 import { completedToday } from "./domain/completedToday";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as v from "valibot";
@@ -40,6 +41,8 @@ export function App({
   const selectedGroup = filter.slice("group:".length);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const { toast, notify } = useToast();
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [now, setNow] = useState(Date.now);
   const [templates, setTemplates] = useState(() => makeTemplates(state.language));
   useEffect(() => {
@@ -101,6 +104,11 @@ export function App({
     if (await send({ type: "save", routine: parsed.output })) {
       if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
       setDraft(null);
+      // The engine persisted and verified the write before publishing state.
+      notify(t.saveToast);
+    } else {
+      // A rejected write keeps the draft open and the focus where the user was.
+      saveButton.current?.focus({ preventScroll: true });
     }
   };
   const updateStep = (index: number, change: Partial<Routine["steps"][number]>) =>
@@ -163,7 +171,7 @@ export function App({
             </select>
           </header>
           <p className="text-xs text-muted-foreground">
-            {preview ? t.preview : t.connected} · {t.saved}
+            {preview ? t.preview : t.connected} · {t.storageLocation}
           </p>
           {(error || deviceError) && (
             <p
@@ -479,7 +487,7 @@ export function App({
                       {t.addStep}
                     </Button>
                     <div className="flex flex-wrap gap-2">
-                      <Button type="submit" disabled={pending}>
+                      <Button ref={saveButton} type="submit" disabled={pending}>
                         {t.save}
                       </Button>
                       <Button variant="ghost" onClick={() => setDraft(null)}>
@@ -597,6 +605,7 @@ export function App({
           ))}
         </div>
       </nav>
+      <Toast toast={toast} />
     </div>
   );
 }
