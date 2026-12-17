@@ -33,6 +33,7 @@ export function App({
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const t = copy[state.language];
   const atRoutineLimit = state.routines.length >= 30;
+  const firstRun = state.routines.length === 0;
   const [tab, setTab] = useState<(typeof tabs)[number]>("home");
   const [draft, setDraft] = useState<Routine | null>(null);
   const [filter, setFilter] = useState("");
@@ -116,6 +117,39 @@ export function App({
       [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
       return { ...old, steps };
     });
+
+  const templateButtons = (
+    <div className="flex flex-wrap gap-2">
+      {templates.map((r) => (
+        <Button
+          key={r.id}
+          variant="outline"
+          onClick={() =>
+            setDraft({
+              ...r,
+              id: newId(),
+              steps: r.steps.map((s) => ({ ...s, id: newId() })),
+            })
+          }
+          disabled={pending || atRoutineLimit}
+        >
+          {r.name}
+        </Button>
+      ))}
+    </div>
+  );
+  const templatesCard = (
+    <Card>
+      <h2 className="mb-3 text-lg font-semibold">{t.templates}</h2>
+      {templateButtons}
+    </Card>
+  );
+  const previewCard = preview ? (
+    <Card className="bg-[#101b16] text-green-300">
+      <h2 className="text-xs tracking-widest">G2 PREVIEW</h2>
+      <pre className="mt-3 whitespace-pre-wrap font-mono text-sm">{glassesText(state, 0, now)}</pre>
+    </Card>
+  ) : null;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -248,136 +282,150 @@ export function App({
                   </div>
                 </Card>
               )}
-              <Card className="p-3 sm:p-5">
-                <h2 className="mb-2 text-lg font-semibold sm:mb-4">{t.routines}</h2>
-                {state.routines.length === 0 && (
-                  <p className="text-sm text-muted-foreground">{t.empty}</p>
-                )}
-                {groups.length > 0 && (
-                  <div className="flex flex-wrap items-end gap-2">
-                    <label className="min-w-40 flex-1 text-sm font-medium">
-                      {t.filterGroup}
-                      <select
-                        className={field}
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
-                      >
-                        <option value="">{t.all}</option>
-                        {groups.map((group) => (
-                          <option key={group} value={"group:" + group}>
-                            {group || t.ungrouped}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {filter && (
-                      <Button variant="outline" onClick={() => setFilter("")}>
-                        {t.clearFilter}
-                      </Button>
-                    )}
-                    {selectedGroup && (
-                      <Button
-                        variant="ghost"
-                        className="text-destructive"
-                        disabled={pending || !!draft}
-                        onClick={async () => {
-                          if (
-                            confirm(t.deleteGroupConfirm(selectedGroup)) &&
-                            (await send({ type: "deleteGroup", group: selectedGroup }))
-                          )
-                            setFilter("");
-                        }}
-                      >
-                        {t.deleteGroup}
-                      </Button>
-                    )}
-                  </div>
-                )}
-                <div className="divide-y divide-border">
-                  {visible.map((r, index) => (
-                    <article key={r.id} className="flex flex-wrap items-center gap-2 py-2 sm:py-3">
-                      <div className="flex w-full items-center gap-2">
-                        <div className="min-w-0 flex-1 break-words">
-                          <h3 className="break-words font-semibold">{r.name}</h3>
-                          <p className="break-words text-sm text-primary">
-                            {r.group ?? t.ungrouped}
-                          </p>
-                          {completedIds.has(r.id) && (
-                            <p className="text-xs font-semibold text-primary">
-                              <span aria-hidden="true">✓</span> {t.completedToday}
-                            </p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            <span>{routineSummary(r.steps, state.language)}</span> ·{" "}
-                            {r.steps
-                              .map((s) => s.title)
-                              .join(" → ")
-                              .slice(0, 80)}
-                          </p>
-                        </div>
-                        <Button
-                          className="min-w-20 shrink-0"
-                          disabled={pending || !!a}
-                          onClick={() => void start(r.id)}
+              {firstRun && previewCard}
+              {firstRun && (
+                <Card>
+                  <h2 className="mb-2 text-lg font-semibold">{t.getStarted}</h2>
+                  <p className="mb-4 text-sm text-muted-foreground">{t.empty}</p>
+                  <h3 className="mb-2 text-sm font-medium">{t.templates}</h3>
+                  {templateButtons}
+                </Card>
+              )}
+              {!firstRun && (
+                <Card className="p-3 sm:p-5">
+                  <h2 className="mb-2 text-lg font-semibold sm:mb-4">{t.routines}</h2>
+                  {groups.length > 0 && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="min-w-40 flex-1 text-sm font-medium">
+                        {t.filterGroup}
+                        <select
+                          className={field}
+                          value={filter}
+                          onChange={(e) => setFilter(e.target.value)}
                         >
-                          {t.start}
-                        </Button>
-                      </div>
-                      {state.routines.length > 1 && (
-                        <div className="flex gap-1">
-                          {([-1, 1] as const).map((delta) => (
-                            <Button
-                              key={delta}
-                              variant="outline"
-                              className="min-w-11 px-2"
-                              aria-label={`${delta === -1 ? t.moveUp : t.moveDown} · ${r.name}`}
-                              disabled={
-                                pending ||
-                                !visible[index + delta] ||
-                                !!visible[index + delta].pinned !== !!r.pinned
-                              }
-                              onClick={() =>
-                                void send({
-                                  type: "moveRoutine",
-                                  id: r.id,
-                                  delta,
-                                  withinGroup: !!filter,
-                                })
-                              }
-                            >
-                              {delta === -1 ? "↑" : "↓"}
-                            </Button>
+                          <option value="">{t.all}</option>
+                          {groups.map((group) => (
+                            <option key={group} value={"group:" + group}>
+                              {group || t.ungrouped}
+                            </option>
                           ))}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap gap-1 max-sm:[&>button]:px-2 max-sm:[&>button]:min-w-11">
-                        <Button
-                          variant={r.pinned ? "outline" : "ghost"}
-                          className="px-2"
-                          disabled={pending}
-                          onClick={() =>
-                            void send({ type: "setPinned", id: r.id, pinned: !r.pinned })
-                          }
-                        >
-                          {r.pinned ? t.unpin : t.pin}
+                        </select>
+                      </label>
+                      {filter && (
+                        <Button variant="outline" onClick={() => setFilter("")}>
+                          {t.clearFilter}
                         </Button>
-                        <RoutineActions
-                          routine={r}
-                          t={t}
-                          pending={pending}
-                          atLimit={atRoutineLimit}
-                          active={a?.routine.id === r.id}
-                          onDraft={setDraft}
-                          onDelete={async () => {
-                            if ((await send({ type: "delete", id: r.id })) && visible.length === 1)
+                      )}
+                      {selectedGroup && (
+                        <Button
+                          variant="ghost"
+                          className="text-destructive"
+                          disabled={pending || !!draft}
+                          onClick={async () => {
+                            if (
+                              confirm(t.deleteGroupConfirm(selectedGroup)) &&
+                              (await send({ type: "deleteGroup", group: selectedGroup }))
+                            )
                               setFilter("");
                           }}
-                        />
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </Card>
+                        >
+                          {t.deleteGroup}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <div className="divide-y divide-border">
+                    {visible.map((r, index) => (
+                      <article
+                        key={r.id}
+                        className="flex flex-wrap items-center gap-2 py-2 sm:py-3"
+                      >
+                        <div className="flex w-full items-center gap-2">
+                          <div className="min-w-0 flex-1 break-words">
+                            <h3 className="break-words font-semibold">{r.name}</h3>
+                            <p className="break-words text-sm text-primary">
+                              {r.group ?? t.ungrouped}
+                            </p>
+                            {completedIds.has(r.id) && (
+                              <p className="text-xs font-semibold text-primary">
+                                <span aria-hidden="true">✓</span> {t.completedToday}
+                              </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              <span>{routineSummary(r.steps, state.language)}</span> ·{" "}
+                              {r.steps
+                                .map((s) => s.title)
+                                .join(" → ")
+                                .slice(0, 80)}
+                            </p>
+                          </div>
+                          <Button
+                            className="min-w-20 shrink-0"
+                            disabled={pending || !!a}
+                            onClick={() => void start(r.id)}
+                          >
+                            {t.start}
+                          </Button>
+                        </div>
+                        {state.routines.length > 1 && (
+                          <div className="flex gap-1">
+                            {([-1, 1] as const).map((delta) => (
+                              <Button
+                                key={delta}
+                                variant="outline"
+                                className="min-w-11 px-2"
+                                aria-label={`${delta === -1 ? t.moveUp : t.moveDown} · ${r.name}`}
+                                disabled={
+                                  pending ||
+                                  !visible[index + delta] ||
+                                  !!visible[index + delta].pinned !== !!r.pinned
+                                }
+                                onClick={() =>
+                                  void send({
+                                    type: "moveRoutine",
+                                    id: r.id,
+                                    delta,
+                                    withinGroup: !!filter,
+                                  })
+                                }
+                              >
+                                {delta === -1 ? "↑" : "↓"}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-1 max-sm:[&>button]:px-2 max-sm:[&>button]:min-w-11">
+                          <Button
+                            variant={r.pinned ? "outline" : "ghost"}
+                            className="px-2"
+                            disabled={pending}
+                            onClick={() =>
+                              void send({ type: "setPinned", id: r.id, pinned: !r.pinned })
+                            }
+                          >
+                            {r.pinned ? t.unpin : t.pin}
+                          </Button>
+                          <RoutineActions
+                            routine={r}
+                            t={t}
+                            pending={pending}
+                            atLimit={atRoutineLimit}
+                            active={a?.routine.id === r.id}
+                            onDraft={setDraft}
+                            onDelete={async () => {
+                              if (
+                                (await send({ type: "delete", id: r.id })) &&
+                                visible.length === 1
+                              )
+                                setFilter("");
+                            }}
+                          />
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </Card>
+              )}
               {draft && (
                 <Card>
                   <h2 className="mb-4 text-lg font-semibold">{t.edit}</h2>
@@ -490,35 +538,8 @@ export function App({
                   <p className="mt-3 text-xs text-muted-foreground">{t.limit}</p>
                 </Card>
               )}
-              <Card>
-                <h2 className="mb-3 text-lg font-semibold">{t.templates}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {templates.map((r) => (
-                    <Button
-                      key={r.id}
-                      variant="outline"
-                      onClick={() =>
-                        setDraft({
-                          ...r,
-                          id: newId(),
-                          steps: r.steps.map((s) => ({ ...s, id: newId() })),
-                        })
-                      }
-                      disabled={pending || atRoutineLimit}
-                    >
-                      {r.name}
-                    </Button>
-                  ))}
-                </div>
-              </Card>
-              {preview && (
-                <Card className="bg-[#101b16] text-green-300">
-                  <h2 className="text-xs tracking-widest">G2 PREVIEW</h2>
-                  <pre className="mt-3 whitespace-pre-wrap font-mono text-sm">
-                    {glassesText(state, 0, now)}
-                  </pre>
-                </Card>
-              )}
+              {!firstRun && templatesCard}
+              {!firstRun && previewCard}
             </>
           )}
           {tab === "historyTab" && (
