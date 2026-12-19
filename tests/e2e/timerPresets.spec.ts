@@ -25,7 +25,8 @@ for (const language of ["en", "ja"] as const) {
     await page.goto("/?preview=1");
 
     const button = (name: string) => page.getByRole("button", { name, exact: true });
-    const seconds = page.locator('input[type="number"]');
+    const minutes = page.getByLabel(t.minutes, { exact: true });
+    const seconds = page.getByLabel(t.seconds, { exact: true });
 
     // New routine (tap 1) then 25 min (tap 2) sets a 25 minute timer.
     await button(t.add).click();
@@ -47,14 +48,17 @@ for (const language of ["en", "ja"] as const) {
     );
 
     await firstPresets.getByRole("button", { name: presets[4][language], exact: true }).click();
-    await expect(seconds.nth(0)).toHaveValue("1500");
+    await expect(minutes.nth(0)).toHaveValue("25");
+    await expect(seconds.nth(0)).toHaveValue("00");
     await expect(
       firstPresets.getByRole("button", { name: presets[4][language], exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
 
     // Manual entry stays available and clears the preset selection.
-    await seconds.nth(0).fill("90");
-    await expect(seconds.nth(0)).toHaveValue("90");
+    await minutes.nth(0).fill("1");
+    await seconds.nth(0).fill("30");
+    await expect(minutes.nth(0)).toHaveValue("1");
+    await expect(seconds.nth(0)).toHaveValue("30");
     await expect(
       firstPresets.getByRole("button", { name: presets[4][language], exact: true }),
     ).toHaveAttribute("aria-pressed", "false");
@@ -64,22 +68,29 @@ for (const language of ["en", "ja"] as const) {
     await page.getByLabel(`${t.step} 1`, { exact: true }).fill(firstTitle);
     for (const preset of presets) {
       await firstPresets.getByRole("button", { name: preset[language], exact: true }).click();
-      await expect(seconds.nth(0)).toHaveValue(String(preset.seconds));
+      await expect(minutes.nth(0)).toHaveValue(String(Math.floor(preset.seconds / 60)));
+      await expect(seconds.nth(0)).toHaveValue(String(preset.seconds % 60).padStart(2, "0"));
     }
+    await minutes.nth(0).fill("0");
     await seconds.nth(0).fill("45");
+    await expect(minutes.nth(0)).toHaveValue("0");
     await expect(seconds.nth(0)).toHaveValue("45");
     await firstPresets.getByRole("button", { name: presets[4][language], exact: true }).click();
-    await expect(seconds.nth(0)).toHaveValue("1500");
+    await expect(minutes.nth(0)).toHaveValue("25");
+    await expect(seconds.nth(0)).toHaveValue("00");
 
     // Presets apply only to their own step.
     await button(t.addStep).click();
     await page.getByLabel(`${t.step} 2`, { exact: true }).fill(secondTitle);
     await expect(groups).toHaveCount(2);
     const secondPresets = groups.last();
+    await expect(minutes.nth(1)).toHaveValue("");
     await expect(seconds.nth(1)).toHaveValue("");
     await secondPresets.getByRole("button", { name: presets[2][language], exact: true }).click();
-    await expect(seconds.nth(1)).toHaveValue("180");
-    await expect(seconds.nth(0)).toHaveValue("1500");
+    await expect(minutes.nth(1)).toHaveValue("3");
+    await expect(seconds.nth(1)).toHaveValue("00");
+    await expect(minutes.nth(0)).toHaveValue("25");
+    await expect(seconds.nth(0)).toHaveValue("00");
 
     // Existing save flow persists preset and manual values.
     await button(t.save).click();

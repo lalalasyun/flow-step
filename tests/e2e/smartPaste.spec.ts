@@ -102,10 +102,14 @@ for (const language of ["en", "ja"] as const) {
     await expect(name).toHaveValue("Alpha");
     await expect(page.getByLabel(`${t.step} 20`, { exact: true })).toHaveValue("Task 20");
     await expect(page.getByLabel(`${t.step} 21`, { exact: true })).toHaveCount(0);
-    const seconds = page.locator('input[type="number"]');
+    const minutes = page.getByLabel(t.minutes, { exact: true });
+    const seconds = page.getByLabel(t.seconds, { exact: true });
+    await expect(minutes).toHaveCount(20);
     await expect(seconds).toHaveCount(20);
+    await expect(minutes.nth(0)).toHaveValue("0");
     await expect(seconds.nth(0)).toHaveValue("30");
-    await expect(seconds.nth(19)).toHaveValue("60");
+    await expect(minutes.nth(19)).toHaveValue("1");
+    await expect(seconds.nth(19)).toHaveValue("00");
   });
 
   test(`Smart Paste fills a new routine's heading, steps and timers (${language})`, async ({
@@ -140,13 +144,20 @@ for (const language of ["en", "ja"] as const) {
     await expect(page.getByLabel(`${t.step} 3`, { exact: true })).toHaveValue("Breathe");
     await expect(page.getByLabel(`${t.step} 4`, { exact: true })).toHaveValue("Plan");
     await expect(page.getByLabel(`${t.step} 5`, { exact: true })).toHaveValue("Prepare");
-    const seconds = page.locator('input[type="number"]');
+    const minutes = page.getByLabel(t.minutes, { exact: true });
+    const seconds = page.getByLabel(t.seconds, { exact: true });
+    await expect(minutes).toHaveCount(5);
     await expect(seconds).toHaveCount(5);
+    await expect(minutes.nth(0)).toHaveValue("0");
     await expect(seconds.nth(0)).toHaveValue("30");
-    await expect(seconds.nth(1)).toHaveValue("180");
+    await expect(minutes.nth(1)).toHaveValue("3");
+    await expect(seconds.nth(1)).toHaveValue("00");
+    await expect(minutes.nth(2)).toHaveValue("0");
     await expect(seconds.nth(2)).toHaveValue("30");
-    await expect(seconds.nth(3)).toHaveValue("150");
-    await expect(seconds.nth(4)).toHaveValue("90");
+    await expect(minutes.nth(3)).toHaveValue("2");
+    await expect(seconds.nth(3)).toHaveValue("30");
+    await expect(minutes.nth(4)).toHaveValue("1");
+    await expect(seconds.nth(4)).toHaveValue("30");
 
     // Existing save flow continues from the applied steps.
     await button(t.save).click();

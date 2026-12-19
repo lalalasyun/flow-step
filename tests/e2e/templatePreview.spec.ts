@@ -79,10 +79,10 @@ for (const language of ["en", "ja"] as const) {
         step.title,
       );
     }
+    await expect(page.getByLabel(t.minutes, { exact: true }).first()).toHaveValue("");
     await expect(page.getByLabel(t.seconds, { exact: true }).first()).toHaveValue("");
-    await expect(page.getByLabel(t.seconds, { exact: true }).last()).toHaveValue(
-      String(template.steps[2].seconds),
-    );
+    await expect(page.getByLabel(t.minutes, { exact: true }).last()).toHaveValue("25");
+    await expect(page.getByLabel(t.seconds, { exact: true }).last()).toHaveValue("00");
     // Leaving the editor discards the applied template.
     await button(t.cancel).click();
     await expect(page.getByRole("article")).toHaveCount(1);

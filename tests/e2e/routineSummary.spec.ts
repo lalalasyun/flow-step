@@ -37,7 +37,11 @@ for (const language of ["en", "ja"] as const) {
     );
     await mixed.getByRole("button", { name: t.actions }).click();
     await mixed.getByRole("button", { name: t.edit, exact: true }).click();
-    await page.getByLabel(t.seconds).nth(1).fill("55");
+    const seconds = page.getByLabel(t.seconds, { exact: true });
+    await expect(seconds.nth(0)).toHaveValue("35");
+    await expect(seconds.nth(1)).toHaveValue("");
+    await expect(seconds.nth(2)).toHaveValue("30");
+    await seconds.nth(1).fill("55");
     await page.getByRole("button", { name: t.save }).click();
     await expect(
       mixed.getByText(ja ? "3ステップ · 2分0秒" : "3 steps · 2m 0s", { exact: true }),
