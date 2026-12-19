@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { Controller } from "../application/controller";
 import { emptySnapshot, type Routine } from "../domain/model";
 import { transition, type Command } from "../domain/transition";
-import { attachGlasses, type Bridge } from "./glasses";
+import { attachGlasses, G2_COMPLETION_MS, type Bridge } from "./glasses";
 
 const routine: Routine = {
   id: "r1",
@@ -16,8 +16,9 @@ const routine: Routine = {
 
 type EventHandler = Parameters<Bridge["onEvenHubEvent"]>[0];
 
-async function harness(active: boolean) {
-  let snapshot = transition(emptySnapshot("en"), { type: "save", routine }, Date.now());
+async function harness(active: boolean, language: "en" | "ja" = "en", name = "Morning") {
+  const saved = { ...routine, name };
+  let snapshot = transition(emptySnapshot(language), { type: "save", routine: saved }, Date.now());
   if (active)
     snapshot = transition(
       snapshot,
@@ -25,6 +26,10 @@ async function harness(active: boolean) {
       Date.now(),
     );
   const listeners = new Set<() => void>();
+  const dispatch = vi.fn(async (command: Command) => {
+    snapshot = transition(snapshot, command, Date.now());
+    for (const listener of listeners) listener();
+  });
   const controller: Controller = {
     getSnapshot: () => snapshot,
     subscribe: (listener) => {
@@ -33,10 +38,7 @@ async function harness(active: boolean) {
         listeners.delete(listener);
       };
     },
-    dispatch: vi.fn(async (command: Command) => {
-      snapshot = transition(snapshot, command, Date.now());
-      for (const listener of listeners) listener();
-    }),
+    dispatch,
     dispose: async () => {},
   };
   let handler: EventHandler | undefined;
@@ -56,6 +58,7 @@ async function harness(active: boolean) {
   const detach = await attachGlasses(sdk as unknown as Bridge, controller, report);
   return {
     controller,
+    dispatch,
     sdk,
     report,
     detach,
@@ -260,6 +263,93 @@ describe("glasses runtime regression", () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(h.sdk.shutDownPageContainer).toHaveBeenCalledWith(1);
       expect(h.controller.getSnapshot().active?.id).toBe("a1");
+    } finally {
+      h.detach();
+    }
+  });
+
+  it.each([
+    ["en", "Morning", "Completed"],
+    ["ja", "朝の準備", "完了"],
+  ] as const)(
+    "shows the routine name and completion briefly after the final step is saved (%s)",
+    async (language, name, label) => {
+      const h = await harness(true, language, name);
+      try {
+        h.emit({ sysEvent: {} });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(h.controller.getSnapshot().active?.index).toBe(1);
+        await vi.advanceTimersByTimeAsync(500);
+        h.emit({ sysEvent: {} });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(h.controller.getSnapshot().active).toBeNull();
+        expect(h.lastText()).toContain(name);
+        expect(h.lastText()).toContain(label);
+        expect(h.lastText()).not.toMatch(/Tap to start|タップで開始/);
+
+        // A tap during the confirmation neither dismisses it nor starts a routine.
+        const dispatches = h.dispatch.mock.calls.length;
+        h.emit({ sysEvent: {} });
+        await vi.advanceTimersByTimeAsync(100);
+        expect(h.dispatch).toHaveBeenCalledTimes(dispatches);
+        expect(h.lastText()).toContain(label);
+
+        await vi.advanceTimersByTimeAsync(G2_COMPLETION_MS);
+        expect(h.lastText()).toMatch(/Tap to start|タップで開始/);
+        expect(h.lastText()).not.toContain(label);
+      } finally {
+        h.detach();
+      }
+    },
+  );
+
+  it.each(["en", "ja"] as const)(
+    "returns to selection without showing completion when a session is cancelled (%s)",
+    async (language) => {
+      const h = await harness(true, language, language === "ja" ? "朝の準備" : "Morning");
+      try {
+        const a = h.controller.getSnapshot().active!;
+        await h.controller.dispatch({
+          type: "cancel",
+          expected: { id: a.id, revision: a.revision },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(h.controller.getSnapshot().active).toBeNull();
+        expect(h.lastText()).toMatch(/Tap to start|タップで開始/);
+        for (const [update] of h.sdk.textContainerUpgrade.mock.calls)
+          expect(update.content).not.toMatch(/Completed|完了/);
+      } finally {
+        h.detach();
+      }
+    },
+  );
+
+  it("does not show completion when the final save fails, and accepts a retry", async () => {
+    const h = await harness(true);
+    try {
+      h.emit({ sysEvent: {} });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.controller.getSnapshot().active?.index).toBe(1);
+      await vi.advanceTimersByTimeAsync(500);
+      h.dispatch.mockRejectedValueOnce(new Error("SDK rejected save"));
+      h.emit({ sysEvent: {} });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.controller.getSnapshot().active?.index).toBe(1);
+      expect(h.report).toHaveBeenCalledWith("Action could not be saved");
+      expect(h.lastText()).toContain("Finish");
+      for (const [update] of h.sdk.textContainerUpgrade.mock.calls)
+        expect(update.content).not.toMatch(/Completed|完了/);
+
+      // A repeated tap before the debounce expires does not dispatch again.
+      h.emit({ sysEvent: {} });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(h.dispatch).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(400);
+      h.emit({ sysEvent: {} });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.controller.getSnapshot().active).toBeNull();
+      expect(h.lastText()).toContain("Completed");
     } finally {
       h.detach();
     }
