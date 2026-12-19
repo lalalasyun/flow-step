@@ -6,6 +6,7 @@ import { parseSmartPaste, SMART_PASTE_MAX_STEPS, type SmartPasteIssue } from "./
 import type { copy } from "./i18n";
 
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
+const presetSeconds = [30, 60, 180, 300, 1500] as const;
 
 function describeIssue(issue: SmartPasteIssue, t: (typeof copy)[keyof typeof copy]) {
   switch (issue.kind) {
@@ -253,6 +254,19 @@ export function RoutineEditor({
                   }
                 />
               </label>
+              <div className="flex flex-wrap gap-1" role="group" aria-label={t.timerPresets}>
+                {presetSeconds.map((seconds) => (
+                  <Button
+                    key={seconds}
+                    variant={s.seconds === seconds ? "default" : "outline"}
+                    aria-pressed={s.seconds === seconds}
+                    className="px-3"
+                    onClick={() => updateStep(i, { seconds })}
+                  >
+                    {t.timerPresetLabel(seconds)}
+                  </Button>
+                ))}
+              </div>
               <div className="flex flex-wrap gap-1">
                 <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
                   {t.moveUp}

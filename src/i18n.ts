@@ -39,6 +39,9 @@ export const copy = {
     timerTotal: "Timer total",
     duration: (minutes: number, seconds: number) => `${minutes}m ${seconds}s`,
     seconds: "Seconds (optional)",
+    timerPresets: "Timer presets",
+    timerPresetLabel: (seconds: number) =>
+      seconds < 60 ? `${seconds} sec` : `${seconds / 60} min`,
     addStep: "Add step",
     save: "Save routine",
     cancel: "Cancel",
@@ -146,6 +149,8 @@ export const copy = {
     timerTotal: "タイマー計",
     duration: (minutes: number, seconds: number) => `${minutes}分${seconds}秒`,
     seconds: "秒数（任意）",
+    timerPresets: "タイマーのプリセット",
+    timerPresetLabel: (seconds: number) => (seconds < 60 ? `${seconds}秒` : `${seconds / 60}分`),
     addStep: "ステップ追加",
     save: "保存",
     cancel: "キャンセル",
