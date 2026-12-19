@@ -82,6 +82,30 @@ export const copy = {
     info: "Data stays on this device. No account or external sync.",
     moveUp: "Move up",
     moveDown: "Move down",
+    smartPaste: "Smart Paste",
+    smartPasteHelp:
+      "Paste one step per line. Timers like 30s, 3m, 3分, 30秒, 02:30 and 1分30秒 are parsed on this device. A leading # heading fills the routine name.",
+    smartPasteInput: "Pasted text",
+    smartPastePlaceholder: "# Morning routine\nDrink water 30s\nStretch 3m\n\nTidy up 02:30",
+    smartPastePreview: "Preview",
+    smartPasteName: "Routine name",
+    smartPasteNoSteps: "No steps found yet.",
+    smartPasteApply: "Apply to steps",
+    smartPasteNoChange:
+      "Nothing in the draft changes until you apply; applying replaces its steps.",
+    smartPasteClose: "Close",
+    smartPasteFix: "Fix or remove the highlighted lines before applying.",
+    smartPasteMultipleTimers: (line: number, values: string[]) =>
+      `Line ${line}: multiple timers (${values.join(", ")}).`,
+    smartPasteInvalidTimer: (line: number, value: string) =>
+      `Line ${line}: timer “${value}” is invalid or ambiguous.`,
+    smartPasteApproximateTimer: (line: number, value: string) =>
+      `Line ${line}: “${value}” looks approximate or part of a range.`,
+    smartPasteTimerWithoutTitle: (line: number, value: string) =>
+      `Line ${line}: timer ${value} has no step title.`,
+    smartPasteTitleTooLong: (line: number) => `Line ${line}: text exceeds 60 characters.`,
+    smartPasteOverflow: (count: number) =>
+      `${count} steps found. Only the first 20 can be applied.`,
   },
   ja: {
     home: "ホーム",
@@ -164,6 +188,29 @@ export const copy = {
     info: "データは端末内に保存されます。アカウント・外部同期なし。",
     moveUp: "上へ移動",
     moveDown: "下へ移動",
+    smartPaste: "スマート貼り付け",
+    smartPasteHelp:
+      "1行に1つの手順を貼り付けてください。30s・3m・3分・30秒・02:30・1分30秒などのタイマーを端末内で解析します。先頭の # 見出しはルーティン名に反映されます。",
+    smartPasteInput: "貼り付けるテキスト",
+    smartPastePlaceholder: "# 朝の準備\n水を飲む 30秒\nストレッチ 3分\n\n片付け 02:30",
+    smartPastePreview: "プレビュー",
+    smartPasteName: "ルーティン名",
+    smartPasteNoSteps: "手順が見つかりません。",
+    smartPasteApply: "手順に反映",
+    smartPasteNoChange: "反映するまで下書きは変更されません。反映すると手順を置き換えます。",
+    smartPasteClose: "閉じる",
+    smartPasteFix: "反映する前に、指摘された行を修正または削除してください。",
+    smartPasteMultipleTimers: (line: number, values: string[]) =>
+      `${line}行目: タイマーが複数あります（${values.join("、")}）。`,
+    smartPasteInvalidTimer: (line: number, value: string) =>
+      `${line}行目: タイマー「${value}」は無効または曖昧です。`,
+    smartPasteApproximateTimer: (line: number, value: string) =>
+      `${line}行目: 「${value}」は概算または範囲のため判定できません。`,
+    smartPasteTimerWithoutTitle: (line: number, value: string) =>
+      `${line}行目: タイマー「${value}」に対応する手順がありません。`,
+    smartPasteTitleTooLong: (line: number) => `${line}行目: 60文字を超えています。`,
+    smartPasteOverflow: (count: number) =>
+      `${count}件の手順があります。反映できるのは最初の20件までです。`,
   },
 } as const;
 
