@@ -1,6 +1,6 @@
 import { RoutineActions } from "./RoutineActions";
 import { FocusScreen } from "./FocusScreen";
-import { RoutineEditor } from "./RoutineEditor";
+import { RoutineEditor, ROUTINE_EDITOR_FORM_ID } from "./RoutineEditor";
 import { TemplatePreview } from "./TemplatePreview";
 import { Help } from "./Help";
 import { Toast, useToast } from "./Toast";
@@ -83,6 +83,7 @@ export function App({
   const [pending, setPending] = useState(false);
   const { toast, notify } = useToast();
   const saveButton = useRef<HTMLButtonElement>(null);
+  const saving = useRef(false);
   const [now, setNow] = useState(Date.now);
   const [templates, setTemplates] = useState(() => makeTemplates(state.language));
   useEffect(() => {
@@ -142,6 +143,7 @@ export function App({
   const visible = homeRoutines.filter((r) => !filter || filter === "group:" + (r.group ?? ""));
   const timer = a ? formatRemaining(remaining(a, now)) : "";
   const save = async () => {
+    if (saving.current) return;
     const parsed = v.safeParse(
       RoutineSchema,
       draft && { ...draft, group: draft.group?.trim() || undefined },
@@ -150,16 +152,21 @@ export function App({
       setError(t.invalid);
       return;
     }
-    if (await send({ type: "save", routine: parsed.output })) {
-      if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
-      setReturnTo(parsed.output.id);
-      setDraft(null);
-      setInitialDraft(null);
-      // The engine persisted and verified the write before publishing state.
-      notify(t.saveToast);
-    } else {
-      // A rejected write keeps the draft open and the focus where the user was.
-      saveButton.current?.focus({ preventScroll: true });
+    saving.current = true;
+    try {
+      if (await send({ type: "save", routine: parsed.output })) {
+        if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
+        setReturnTo(parsed.output.id);
+        setDraft(null);
+        setInitialDraft(null);
+        // The engine persisted and verified the write before publishing state.
+        notify(t.saveToast);
+      } else {
+        // A rejected write keeps the draft open and the focus where the user was.
+        saveButton.current?.focus({ preventScroll: true });
+      }
+    } finally {
+      saving.current = false;
     }
   };
   const draftChanged =
@@ -271,7 +278,7 @@ export function App({
   if (draft && tab === "home")
     return (
       <div className="flex h-dvh flex-col">
-        <main className="flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+        <main className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
           <RoutineEditor
             draft={draft}
             existing={state.routines.some((routine) => routine.id === draft.id)}
@@ -279,12 +286,21 @@ export function App({
             pending={pending}
             error={error}
             groups={groups}
-            saveButton={saveButton}
             onChange={setDraft}
             onSave={save}
             onCancel={closeDraft}
           />
         </main>
+        {/* Keep the actions outside the scroll area so long routines, the
+            on-screen keyboard and the safe-area tab bar never cover them. */}
+        <div className="mx-auto flex w-full max-w-2xl shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-2">
+          <Button form={ROUTINE_EDITOR_FORM_ID} type="submit" ref={saveButton} disabled={pending}>
+            {t.save}
+          </Button>
+          <Button variant="ghost" disabled={pending} onClick={closeDraft}>
+            {t.cancel}
+          </Button>
+        </div>
         <Tabs tab={tab} onSelect={setTab} t={t} />
       </div>
     );

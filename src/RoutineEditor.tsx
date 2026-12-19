@@ -1,7 +1,7 @@
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
 import { TimerInput } from "./TimerInput";
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { newId, type Routine } from "./domain/model";
 import { parseSmartPaste, SMART_PASTE_MAX_STEPS, type SmartPasteIssue } from "./domain/smartPaste";
 import { formatTimerFields, parseTimerFields, type TimerInputFields } from "./domain/timerInput";
@@ -9,6 +9,7 @@ import type { copy } from "./i18n";
 
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
 const presetSeconds = [30, 60, 180, 300, 1500] as const;
+export const ROUTINE_EDITOR_FORM_ID = "routine-editor-form";
 
 function describeIssue(issue: SmartPasteIssue, t: (typeof copy)[keyof typeof copy]) {
   switch (issue.kind) {
@@ -32,7 +33,6 @@ export function RoutineEditor({
   pending,
   error,
   groups,
-  saveButton,
   onChange,
   onSave,
   onCancel,
@@ -43,7 +43,6 @@ export function RoutineEditor({
   pending: boolean;
   error: string;
   groups: string[];
-  saveButton: Ref<HTMLButtonElement>;
   onChange: (draft: Routine) => void;
   onSave: () => Promise<void>;
   onCancel: () => void;
@@ -254,6 +253,7 @@ export function RoutineEditor({
           </section>
         )}
         <form
+          id={ROUTINE_EDITOR_FORM_ID}
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -365,14 +365,6 @@ export function RoutineEditor({
           >
             {t.addStep}
           </Button>
-          <div className="flex flex-wrap gap-2">
-            <Button ref={saveButton} type="submit" disabled={pending}>
-              {t.save}
-            </Button>
-            <Button variant="ghost" disabled={pending} onClick={onCancel}>
-              {t.cancel}
-            </Button>
-          </div>
         </form>
         <p className="mt-3 text-xs text-muted-foreground">{t.limit}</p>
       </Card>
