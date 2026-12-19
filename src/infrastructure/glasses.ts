@@ -72,6 +72,26 @@ export function g2TextUnits(text: string): number {
 
 const isSpace = (cluster: string) => /^\s+$/.test(cluster);
 
+// Fit a routine name into the units left on a line after the fixed parts.
+// The progress indicator and timer are never elided.
+function elideToUnits(text: string, maxUnits: number): string {
+  const tenths = (units: number) => Math.round(units * 10);
+  if (tenths(g2TextUnits(text)) <= tenths(maxUnits)) return text;
+  const ellipsis = "…";
+  const limit = tenths(maxUnits) - tenths(g2TextUnits(ellipsis));
+  if (limit < 0) return "";
+  const kept: string[] = [];
+  let used = 0;
+  for (const cluster of graphemes(text)) {
+    const width = tenths(g2TextUnits(cluster));
+    if (used + width > limit) break;
+    kept.push(cluster);
+    used += width;
+  }
+  while (kept.length && isSpace(kept[kept.length - 1])) kept.pop();
+  return kept.join("") + ellipsis;
+}
+
 // Break on spaces for Latin text and between graphemes for Japanese. The last
 // line ends with an ellipsis rather than letting the renderer clip it.
 function stepTitleLines(title: string, count = 2): string[] {
@@ -120,9 +140,10 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
   const ja = s.language === "ja";
   const a = s.active;
   if (a) {
-    // The current action owns the first two lines and never moves. Progress,
-    // remaining time, routine name and hints stay on fixed lines, so timer
-    // updates and the time-up message never reflow the lines around them.
+    // The current action owns the first two lines and never moves. Progress
+    // and routine name share a line; the remaining time stays on its own line
+    // so timer updates and the time-up message never reflow it. The name is
+    // elided to fit so the current position and total stay visible.
     const paused = a.status === "paused";
     const title = stepTitleLines(a.routine.steps[a.index].title);
     const time = formatRemaining(remaining(a, now));
@@ -132,13 +153,19 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
         : time === "00:00"
           ? `${time}   ·   ${ja ? "時間です" : "Time is up"}`
           : time;
+    const progress = `${a.index + 1}/${a.routine.steps.length}`;
+    const separator = "   ·   ";
+    const name = elideToUnits(
+      a.routine.name,
+      G2_LINE_UNITS - g2TextUnits(progress) - g2TextUnits(separator),
+    );
+    const meta = [progress, name].filter(Boolean).join(separator);
     return [
       title[0] ?? "",
       title[1] ?? "",
       "",
-      `${a.index + 1}/${a.routine.steps.length}`,
+      meta,
       timer,
-      shorten(a.routine.name, 24),
       "",
       paused
         ? ja

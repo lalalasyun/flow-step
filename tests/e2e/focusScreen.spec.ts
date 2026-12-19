@@ -255,6 +255,7 @@ for (const language of ["en", "ja"] as const) {
     await expect(heading("Second step")).toBeVisible();
     await expect(page.getByText("2/3", { exact: true })).toBeVisible();
     await expect.poll(async () => (await g2()).text).toContain("Second step");
+    await expect.poll(async () => (await g2()).text).toContain("2/3   ·   Alpha");
 
     // G2 scroll down pauses and disables completion until resumed.
     await scrollDown();
