@@ -122,6 +122,7 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
   if (a) {
     // The current action owns the first two lines and never moves. Progress,
     // routine name and hints follow as secondary information.
+    const paused = a.status === "paused";
     const title = stepTitleLines(a.routine.steps[a.index].title);
     const time = formatRemaining(remaining(a, now));
     const meta = [`${a.index + 1}/${a.routine.steps.length}`, time]
@@ -135,14 +136,21 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
       meta,
       shorten(a.routine.name, 24),
       "",
-      a.status === "paused"
+      paused
         ? ja
           ? "中断中 · タップで再開"
           : "Paused · Tap to resume"
         : ja
           ? "タップで完了"
           : "Tap to complete",
-      ja ? "下へスクロール：中断 / 再開" : "Scroll down: pause / resume",
+      // Show only what scrolling down does in the current state.
+      paused
+        ? ja
+          ? "下へスクロール：再開"
+          : "Scroll down: resume"
+        : ja
+          ? "下へスクロール：中断"
+          : "Scroll down: pause",
     ].join("\n");
   }
   const routine = s.routines[selected];

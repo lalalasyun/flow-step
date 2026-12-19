@@ -239,6 +239,8 @@ for (const language of ["en", "ja"] as const) {
     };
     const pausedHint = language === "ja" ? "中断中" : "Paused · Tap to resume";
     const resumeHint = language === "ja" ? "タップで完了" : "Tap to complete";
+    const pauseHint = language === "ja" ? "下へスクロール：中断" : "Scroll down: pause";
+    const scrollResumeHint = language === "ja" ? "下へスクロール：再開" : "Scroll down: resume";
 
     // G2 tap starts the idle selection and opens the phone focus screen.
     await tap();
@@ -246,6 +248,7 @@ for (const language of ["en", "ja"] as const) {
     await expect(page.getByRole("navigation")).toHaveCount(0);
     await expect(button(t.backToHome)).toBeVisible();
     await expect.poll(async () => (await g2()).text).toContain("First step");
+    await expect.poll(async () => (await g2()).text).toContain(pauseHint);
 
     // G2 tap completes the current step on the focus screen.
     await tap();
@@ -259,10 +262,12 @@ for (const language of ["en", "ja"] as const) {
     await expect(button(t.next)).toBeDisabled();
     await expect(button(t.resume)).toBeVisible();
     await expect.poll(async () => (await g2()).text).toContain(pausedHint);
+    await expect.poll(async () => (await g2()).text).toContain(scrollResumeHint);
     await tap();
     await expect(page.getByText(t.active, { exact: true })).toBeVisible();
     await expect(button(t.next)).toBeEnabled();
     await expect.poll(async () => (await g2()).text).toContain(resumeHint);
+    await expect.poll(async () => (await g2()).text).toContain(pauseHint);
 
     // Returning home keeps following G2 pause, resume and step changes.
     await button(t.backToHome).click();
@@ -275,11 +280,13 @@ for (const language of ["en", "ja"] as const) {
       `${t.paused} Alpha 2/3 Second step ${t.backToSession}`,
     );
     await expect.poll(async () => (await g2()).text).toContain(pausedHint);
+    await expect.poll(async () => (await g2()).text).toContain(scrollResumeHint);
     await tap();
     await expect(pinned).toHaveAccessibleName(
       `${t.active} Alpha 2/3 Second step ${t.backToSession}`,
     );
     await expect.poll(async () => (await g2()).text).toContain(resumeHint);
+    await expect.poll(async () => (await g2()).text).toContain(pauseHint);
     await tap();
     await expect(pinned).toHaveAccessibleName(
       `${t.active} Alpha 3/3 Third step ${t.backToSession}`,
@@ -294,6 +301,9 @@ for (const language of ["en", "ja"] as const) {
     await expect
       .poll(async () => (await g2()).text)
       .toContain(language === "ja" ? "タップで開始" : "Tap to start");
+    await expect
+      .poll(async () => (await g2()).text)
+      .toContain(language === "ja" ? "スクロールで選択" : "Scroll to select");
   });
 
   test(`G2 start while a template preview is open shows the focus screen (${language})`, async ({
