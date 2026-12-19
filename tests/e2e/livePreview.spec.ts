@@ -172,7 +172,13 @@ for (const language of ["en", "ja"] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,
     );
+    let discardMessage = "";
+    page.once("dialog", (dialog) => {
+      discardMessage = dialog.message();
+      void dialog.accept();
+    });
     await button(t.cancel).click();
+    expect(discardMessage).toBe(t.discardConfirm);
     await expect(page.getByRole("button", { name: new RegExp(t.backToSession) })).toBeVisible();
     expect(await stored()).toBe(before);
   });
