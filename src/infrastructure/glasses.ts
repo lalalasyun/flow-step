@@ -35,8 +35,33 @@ export function formatRemaining(ms: number | null) {
 // Widths are estimated from the simulator framebuffer (17.7px per full-width
 // glyph, ~8.2px per half-width glyph) so a line stays inside the container.
 export const G2_LINE_UNITS = 54;
+const combiningMark = /^\p{M}+$/u;
+const isGraphemeJoiner = (char: string) => {
+  const code = char.codePointAt(0);
+  return code === 0x200d || code === 0xfe0e || code === 0xfe0f;
+};
+
+// Keep combining marks and joined emoji sequences with their base character.
+function graphemes(text: string): string[] {
+  const clusters: string[] = [];
+  for (const char of Array.from(text)) {
+    const last = clusters[clusters.length - 1];
+    if (
+      last !== undefined &&
+      (combiningMark.test(char) || isGraphemeJoiner(char) || last.endsWith("\u200d"))
+    ) {
+      clusters[clusters.length - 1] = last + char;
+    } else {
+      clusters.push(char);
+    }
+  }
+  return clusters;
+}
+
 export function g2TextUnits(text: string): number {
-  return Array.from(text).reduce((units, char) => {
+  return graphemes(text).reduce((units, cluster) => {
+    if (combiningMark.test(cluster)) return units;
+    const char = Array.from(cluster)[0] ?? "";
     const code = char.codePointAt(0) ?? 0;
     if (code >= 0x2e80) return units + 2.2;
     if (char === " ") return units + 0.6;
@@ -45,31 +70,48 @@ export function g2TextUnits(text: string): number {
   }, 0);
 }
 
-// Break on spaces for Latin text and between characters for Japanese. The last
+const isSpace = (cluster: string) => /^\s+$/.test(cluster);
+
+// Break on spaces for Latin text and between graphemes for Japanese. The last
 // line ends with an ellipsis rather than letting the renderer clip it.
 function stepTitleLines(title: string, count = 2): string[] {
   const lines: string[] = [];
-  let rest = title.trim();
-  while (rest && lines.length < count) {
-    let head = "";
-    for (const char of rest) {
-      if (g2TextUnits(head + char) > G2_LINE_UNITS) break;
-      head += char;
+  let rest = graphemes(title.trim());
+  const cjk = rest.some((cluster) => (cluster.codePointAt(0) ?? 0) >= 0x2e80);
+  while (rest.length && lines.length < count) {
+    let headCount = 0;
+    let units = 0;
+    for (const cluster of rest) {
+      const width = g2TextUnits(cluster);
+      if (headCount > 0 && units + width > G2_LINE_UNITS) break;
+      units += width;
+      headCount++;
     }
-    if (head.length >= rest.length) {
-      lines.push(rest);
-      rest = "";
+    if (headCount >= rest.length) {
+      lines.push(rest.join(""));
+      rest = [];
       break;
     }
-    const space = head.lastIndexOf(" ");
-    lines.push(rest.slice(0, space > 0 ? space : head.length).trimEnd());
-    rest = rest.slice(space > 0 ? space + 1 : head.length).trimStart();
+    let breakAt = headCount;
+    if (!cjk) {
+      for (let i = headCount - 1; i > 0; i--) {
+        if (isSpace(rest[i])) {
+          breakAt = i;
+          break;
+        }
+      }
+    }
+    const head = rest.slice(0, breakAt);
+    while (head.length && isSpace(head[head.length - 1])) head.pop();
+    lines.push(head.join(""));
+    rest = rest.slice(breakAt);
+    while (rest.length && isSpace(rest[0])) rest.shift();
   }
-  if (rest) {
-    let last = lines[count - 1];
-    while (last && g2TextUnits(last + "…") > G2_LINE_UNITS)
-      last = Array.from(last).slice(0, -1).join("");
-    lines[count - 1] = last.trimEnd() + "…";
+  if (rest.length) {
+    const last = graphemes(lines[count - 1] ?? "");
+    while (last.length && g2TextUnits(last.join("") + "…") > G2_LINE_UNITS) last.pop();
+    while (last.length && isSpace(last[last.length - 1])) last.pop();
+    lines[count - 1] = last.join("") + "…";
   }
   return lines;
 }

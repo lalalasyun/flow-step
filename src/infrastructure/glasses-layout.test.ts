@@ -72,6 +72,34 @@ describe("G2 active layout", () => {
     expect(g2TextUnits(text[1])).toBeLessThanOrEqual(G2_LINE_UNITS);
   });
 
+  it("wraps a mixed ASCII and Japanese title without starving the second line", () => {
+    const title = "G2 右側のタッチパッドを指で軽く押してから次の手順を確認する";
+    const text = lines(active(make("朝の準備", title, null), "ja"));
+    expect(text[0].startsWith("G2 ")).toBe(true);
+    expect(text[1].endsWith("確認する")).toBe(true);
+    expect(text[1]).not.toContain("…");
+    expect(text[0] + text[1]).toBe(title);
+    for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
+  });
+
+  it("keeps punctuation and ASCII mixed into Japanese titles inside the container", () => {
+    const title = "G2 朝の準備、メール確認、予定をチェックしてから出発する。忘れ物がないか確認する";
+    const text = lines(active(make("朝の準備", title, null), "ja"));
+    expect(text[0] + text[1]).toBe(title);
+    expect(text[1]).not.toContain("…");
+    for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
+  });
+
+  it("keeps combining marks attached to their base character", () => {
+    const title = "あ".repeat(23) + "か\u3099" + "き".repeat(5);
+    const text = lines(active(make("朝の準備", title, null), "ja"));
+    expect(text[0].endsWith("か\u3099")).toBe(true);
+    expect(text[1]).toBe("き".repeat(5));
+    expect(text.some((line) => line.startsWith("\u3099"))).toBe(false);
+    expect(g2TextUnits("か\u3099")).toBe(g2TextUnits("か"));
+    for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
+  });
+
   it("keeps the timer and the time-up message on the auxiliary line", () => {
     const snapshot = active(make("Morning", "Drink water", 60), "en");
     expect(lines(snapshot, 0)[3]).toBe("1/2   ·   01:00");
