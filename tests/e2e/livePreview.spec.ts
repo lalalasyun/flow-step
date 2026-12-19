@@ -129,7 +129,22 @@ for (const language of ["en", "ja"] as const) {
     await control(t.g2SimulateTap).click();
     await expect(hint(t.g2HintCompleted)).toBeVisible();
     await expect(screen).toContainText("FLOWSTEP");
+    await expect(screen).toContainText(routine.name);
+    await expect(screen).toContainText(t.completed);
+    await expect(screen).not.toContainText(language === "ja" ? "タップで開始" : "Tap to start");
+    await expect(control(t.g2SimulateTap)).toBeDisabled();
+    await expect(control(t.g2SimulateScrollDown)).toBeDisabled();
     await expect(control(t.g2ModeSelection)).toHaveAttribute("aria-pressed", "true");
+    await expectNoOverflow();
+
+    // The completion confirmation returns to the selection screen.
+    await expect(screen).toContainText(language === "ja" ? "タップで開始" : "Tap to start", {
+      timeout: 5000,
+    });
+    await expect(screen).not.toContainText(t.completed);
+    await expect(hint(t.g2HintSelection)).toBeVisible();
+    await expect(control(t.g2SimulateTap)).toBeEnabled();
+    await expect(control(t.g2SimulateScrollDown)).toBeDisabled();
 
     // The mode buttons switch between active and selection reference views.
     await control(t.g2ModeActive).click();

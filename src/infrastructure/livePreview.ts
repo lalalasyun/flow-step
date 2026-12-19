@@ -1,7 +1,7 @@
 import type { Language, Routine, Snapshot } from "../domain/model";
 import { emptySnapshot } from "../domain/model";
 import { token, transition } from "../domain/transition";
-import { glassesText } from "./glasses";
+import { G2_COMPLETION_MS, glassesCompletionText, glassesText } from "./glasses";
 
 export type PreviewGesture = "tap" | "scrollDown";
 export type PreviewWarning = { kind: "routineName" } | { kind: "stepTitle"; step: number };
@@ -66,6 +66,16 @@ export function isPreviewCompleted(snapshot: Snapshot): boolean {
   return snapshot.active === null && snapshot.history.length > 0;
 }
 
+// Matches the G2 runtime's short confirmation shown after a completed save.
+export function isPreviewCompleting(snapshot: Snapshot, now: number): boolean {
+  const latest = snapshot.history[0];
+  return (
+    snapshot.active === null &&
+    latest?.outcome === "completed" &&
+    now < latest.finishedAt + G2_COMPLETION_MS
+  );
+}
+
 export function startPreview(snapshot: Snapshot, now: number, sessionId: string): Snapshot {
   if (snapshot.active) return snapshot;
   const routine = snapshot.routines[0];
@@ -86,6 +96,7 @@ export function previewGesture(
   now: number,
   sessionId: string,
 ): Snapshot {
+  if (isPreviewCompleting(snapshot, now)) return snapshot;
   const active = snapshot.active;
   if (gesture === "scrollDown") {
     if (!active) return snapshot;
@@ -107,6 +118,10 @@ export function previewGesture(
 }
 
 export function previewText(snapshot: Snapshot, now: number): string {
+  const latest = snapshot.history[0];
+  if (isPreviewCompleting(snapshot, now) && latest) {
+    return glassesCompletionText(snapshot.language, snapshot.routines[0]?.name ?? latest.name);
+  }
   return glassesText(snapshot, 0, now);
 }
 

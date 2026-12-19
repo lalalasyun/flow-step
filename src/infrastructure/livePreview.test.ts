@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Routine } from "../domain/model";
 import {
   isPreviewCompleted,
+  isPreviewCompleting,
   makePreviewSnapshot,
   previewGesture,
   previewText,
@@ -63,7 +64,26 @@ describe("G2 live preview", () => {
     preview = previewGesture(preview, "tap", 30000, "preview-session");
     expect(preview.active).toBeNull();
     expect(isPreviewCompleted(preview)).toBe(true);
-    expect(previewText(preview, 30000)).toContain("FLOWSTEP");
+    expect(isPreviewCompleting(preview, 30000)).toBe(true);
+    expect(previewText(preview, 30000)).toBe("FLOWSTEP\n\nMorning\n\nCompleted");
+    expect(previewGesture(preview, "tap", 30500, "again")).toBe(preview);
+    expect(previewText(preview, 31999)).toContain("Completed");
+    expect(isPreviewCompleting(preview, 32000)).toBe(false);
+    expect(previewText(preview, 32000)).toContain("Tap to start");
+    expect(previewText(preview, 32000)).not.toContain("Completed");
+  });
+
+  it("shows the localized completion screen before returning to selection", () => {
+    const ja = makePreviewSnapshot("ja", {
+      id: "routine-ja",
+      name: "朝の準備",
+      steps: [{ id: "step-ja", title: "水を飲む", seconds: null }],
+    });
+    const started = previewGesture(ja, "tap", 1000, "ja-session");
+    const completed = previewGesture(started, "tap", 1000, "ja-session");
+    expect(isPreviewCompleting(completed, 1000)).toBe(true);
+    expect(previewText(completed, 1000)).toBe("FLOWSTEP\n\n朝の準備\n\n完了");
+    expect(previewText(completed, 3000)).toContain("タップで開始");
   });
 
   it("keeps the timer when only titles change and resets it when the timer changes", () => {
@@ -111,11 +131,12 @@ describe("G2 live preview", () => {
     expect(previewWarnings(short, "ja")).toEqual([]);
 
     const longName = toPreviewRoutine(
-      { ...draft, name: "A very long routine name that will not fit" },
+      { ...draft, name: "A".repeat(60) },
       "Untitled",
       "Untitled step",
     );
     expect(previewWarnings(longName, "en")).toContainEqual({ kind: "routineName" });
+    expect(previewWarnings(longName, "ja")).toContainEqual({ kind: "routineName" });
 
     const jaLong =
       "今日の優先事項を確認してから、チームの全員に進捗と課題を共有し、明日の予定と必要な準備をすべて洗い出しておく";

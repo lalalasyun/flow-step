@@ -3,16 +3,16 @@ import { Button } from "./components/ui/button";
 import { newId, type Language, type Routine, type Snapshot } from "./domain/model";
 import type { copy } from "./i18n";
 import {
-  isPreviewCompleted,
+  isPreviewCompleting,
   makePreviewSnapshot,
   previewGesture,
+  previewText,
   previewWarnings,
   startPreview,
   syncPreviewSnapshot,
   toPreviewRoutine,
   type PreviewGesture,
 } from "./infrastructure/livePreview";
-import { glassesText } from "./infrastructure/glasses";
 
 export function G2LivePreview({
   draft,
@@ -46,24 +46,24 @@ export function G2LivePreview({
   }, [previewRoutine, language]);
 
   const active = preview.active;
+  const completing = isPreviewCompleting(preview, previewNow);
   const canAdvance = active !== null && active.status === "running" && active.deadline !== null;
   useEffect(() => {
-    if (!canAdvance) return;
+    if (!canAdvance && !completing) return;
     const interval = setInterval(() => {
       setPreviewNow((now) => Math.max(now + 1000, Date.now()));
     }, 1000);
     return () => clearInterval(interval);
-  }, [canAdvance]);
+  }, [canAdvance, completing]);
 
   const warnings = useMemo(
     () => previewWarnings(previewRoutine, language),
     [previewRoutine, language],
   );
-  const completed = isPreviewCompleted(preview);
   const paused = active?.status === "paused";
   const mode = active ? "active" : "selection";
-  const screenText = glassesText(preview, 0, previewNow);
-  const hint = completed
+  const screenText = previewText(preview, previewNow);
+  const hint = completing
     ? t.g2HintCompleted
     : paused
       ? t.g2HintPaused
@@ -72,6 +72,7 @@ export function G2LivePreview({
         : t.g2HintSelection;
 
   const act = (gesture: PreviewGesture) => {
+    if (completing) return;
     const now = Math.max(previewNow, Date.now());
     const current = syncPreviewSnapshot(preview, previewRoutine, language, now);
     setPreview(previewGesture(current, gesture, now, newId()));
@@ -144,8 +145,14 @@ export function G2LivePreview({
         {hint}
       </p>
       <div className="flex flex-wrap gap-1.5">
-        <Button onClick={() => act("tap")}>{t.g2SimulateTap}</Button>
-        <Button variant="outline" disabled={!active} onClick={() => act("scrollDown")}>
+        <Button disabled={completing} onClick={() => act("tap")}>
+          {t.g2SimulateTap}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={completing || !active}
+          onClick={() => act("scrollDown")}
+        >
           {t.g2SimulateScrollDown}
         </Button>
         <Button variant="outline" disabled={!canAdvance} onClick={advance}>
