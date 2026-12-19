@@ -44,7 +44,7 @@ Idle: scroll up/down to select, tap to start. Running: tap to complete, scroll d
 
 ## G2 display
 
-The active screen puts the current step title in the first two lines and the progress, timer, routine name and input hints below it; long titles are wrapped and elided before the update is sent. The title position never depends on the step state. See [G2 display](g2-display.md).
+The active screen puts the current step title in the first two lines, the progress and routine name on one line, the remaining time on its own line and the input hints below them; long titles are wrapped and long routine names are elided before the update is sent so progress stays visible. The title position never depends on the step state. See [G2 display](g2-display.md).
 
 ## External traffic
 
