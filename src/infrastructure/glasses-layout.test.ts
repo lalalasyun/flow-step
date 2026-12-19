@@ -47,7 +47,7 @@ describe("G2 active layout", () => {
     expect(text[4]).toBe(snapshot.active?.routine.name);
     expect(text[5]).toBe("");
     expect(text[6]).toMatch(/Tap to complete|タップで完了/);
-    expect(text[7]).toMatch(/Scroll down|下へスクロール/);
+    expect(text[7]).toMatch(/Scroll down: pause|下へスクロール：中断/);
   });
 
   it.each(cases)("fits every line inside the container (%s)", (_, snapshot) => {
@@ -102,16 +102,20 @@ describe("G2 active layout", () => {
 
   it("keeps the timer and the time-up message on the auxiliary line", () => {
     const snapshot = active(make("Morning", "Drink water", 60), "en");
-    expect(lines(snapshot, 0)[3]).toBe("1/2   ·   01:00");
+    const running = lines(snapshot, 0);
+    expect(running[3]).toBe("1/2   ·   01:00");
+    expect(running[6]).toBe("Tap to complete");
+    expect(running[7]).toBe("Scroll down: pause");
     const expired = lines(snapshot, 60000);
     expect(expired[3]).toBe("1/2   ·   00:00   ·   Time is up");
-    expect(expired.slice(0, 2)).toEqual(lines(snapshot, 0).slice(0, 2));
+    expect(expired.slice(0, 2)).toEqual(running.slice(0, 2));
     const paused = lines(
       transition(snapshot, { type: "togglePause", expected: { id: "a1", revision: 0 } }, 5000),
     );
     expect(paused[3]).toBe("1/2   ·   00:55");
     expect(paused[6]).toBe("Paused · Tap to resume");
-    expect(paused.slice(0, 2)).toEqual(lines(snapshot, 0).slice(0, 2));
+    expect(paused[7]).toBe("Scroll down: resume");
+    expect(paused.slice(0, 2)).toEqual(running.slice(0, 2));
   });
 
   it("leaves the idle selection screen unchanged", () => {
@@ -134,5 +138,48 @@ describe("G2 active layout", () => {
     expect(glassesText(idle, 0, 0)).toBe(
       "FLOWSTEP\n\nMorning\n1/1   ·   3 steps\n\nTap to start\nScroll to select",
     );
+  });
+});
+
+describe("G2 input hints", () => {
+  const hints = {
+    en: {
+      idle: ["Tap to start", "Scroll to select"],
+      running: ["Tap to complete", "Scroll down: pause"],
+      paused: ["Paused · Tap to resume", "Scroll down: resume"],
+    },
+    ja: {
+      idle: ["タップで開始", "スクロールで選択"],
+      running: ["タップで完了", "下へスクロール：中断"],
+      paused: ["中断中 · タップで再開", "下へスクロール：再開"],
+    },
+  } as const;
+
+  it.each(["en", "ja"] as const)(
+    "shows only the action available in each state (%s)",
+    (language) => {
+      const routine = make("Morning", "Drink water", 60);
+      const idle = transition(emptySnapshot(language), { type: "save", routine }, 0);
+      expect(glassesText(idle, 0, 0).split("\n").slice(5, 7)).toEqual(hints[language].idle);
+
+      const running = active(routine, language);
+      expect(lines(running).slice(6)).toEqual(hints[language].running);
+      expect(lines(running).join("\n")).not.toMatch(/resume|再開/);
+
+      const paused = transition(
+        running,
+        { type: "togglePause", expected: { id: "a1", revision: 0 } },
+        0,
+      );
+      expect(lines(paused).slice(6)).toEqual(hints[language].paused);
+      expect(paused.active?.status).toBe("paused");
+    },
+  );
+
+  it("keeps every input hint inside the container width in both languages", () => {
+    for (const language of ["en", "ja"] as const) {
+      const all = [...hints[language].idle, ...hints[language].running, ...hints[language].paused];
+      for (const hint of all) expect(g2TextUnits(hint)).toBeLessThanOrEqual(G2_LINE_UNITS);
+    }
   });
 });
