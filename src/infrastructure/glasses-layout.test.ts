@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { emptySnapshot, type Routine, type Snapshot } from "../domain/model";
 import { token, transition } from "../domain/transition";
-import { G2_LINE_UNITS, g2TextUnits, glassesText } from "./glasses";
+import { G2_LINE_UNITS, g2TextUnits, glassesCompletionText, glassesText } from "./glasses";
 
 const make = (name: string, title: string, seconds: number | null = null): Routine => ({
   id: "r1",
@@ -343,5 +343,34 @@ describe("G2 input hints", () => {
       const all = [...hints[language].idle, ...hints[language].running, ...hints[language].paused];
       for (const hint of all) expect(g2TextUnits(hint)).toBeLessThanOrEqual(G2_LINE_UNITS);
     }
+  });
+});
+
+describe("G2 completion layout", () => {
+  it.each([
+    ["en", "Morning", "Completed"],
+    ["ja", "朝の準備", "完了"],
+  ] as const)(
+    "shows the routine name and completion without action hints (%s)",
+    (language, name, label) => {
+      const text = glassesCompletionText(language, name).split("\n");
+      expect(text[0]).toBe("FLOWSTEP");
+      expect(text[2]).toBe(name);
+      expect(text[4]).toBe(label);
+      expect(text).toHaveLength(5);
+      expect(text.join("\n")).not.toMatch(
+        /Tap to start|Scroll to select|タップで開始|スクロールで選択/,
+      );
+      for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
+    },
+  );
+
+  it("elides a long routine name so every line stays inside the container", () => {
+    const ja = glassesCompletionText("ja", jaLong).split("\n");
+    expect(ja[2].endsWith("…")).toBe(true);
+    for (const line of ja) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
+    const en = glassesCompletionText("en", enLong).split("\n");
+    expect(en[2].length).toBeGreaterThan(0);
+    for (const line of en) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
   });
 });

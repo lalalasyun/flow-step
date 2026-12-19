@@ -6,7 +6,7 @@ import {
   waitForEvenAppBridge,
 } from "@evenrealities/even_hub_sdk";
 import type { Controller } from "../application/controller";
-import { newId, type Snapshot } from "../domain/model";
+import { newId, type Language, type Snapshot } from "../domain/model";
 import { remaining, token, type Command } from "../domain/transition";
 import { glassesInput } from "./glasses-input";
 import { onForegroundRecovery } from "./lifecycle";
@@ -30,6 +30,8 @@ export function formatRemaining(ms: number | null) {
   const s = Math.ceil(ms / 1000);
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
+
+export const G2_COMPLETION_MS = 2000;
 
 // The page is 576×288 with 8px padding: about nine 28px lines across 560px.
 // Widths are estimated from the simulator framebuffer (17.7px per full-width
@@ -136,6 +138,16 @@ function stepTitleLines(title: string, count = 2): string[] {
   return lines;
 }
 
+export function glassesCompletionText(language: Language, routineName: string): string {
+  return [
+    "FLOWSTEP",
+    "",
+    stepTitleLines(routineName, 1)[0] ?? "",
+    "",
+    language === "ja" ? "完了" : "Completed",
+  ].join("\n");
+}
+
 export function glassesText(s: Snapshot, selected: number, now: number): string {
   const ja = s.language === "ja";
   const a = s.active;
@@ -213,6 +225,9 @@ export async function attachGlasses(
   let selectedId = displayed.routines[0]?.id;
   let displayedSelection = 0;
   let shown = "";
+  let knownHistoryId = displayed.history[0]?.id;
+  let completion: { routineName: string; until: number } | null = null;
+  let completionTimer: ReturnType<typeof setTimeout> | undefined;
   let busy = false;
   let dirty = false;
   let closed = false;
@@ -257,6 +272,24 @@ export async function attachGlasses(
     controller.getSnapshot().language === "ja"
       ? "G2との通信が中断しました。復帰しない場合はFlowStepを開き直してください。"
       : "G2 connection interrupted. Reopen FlowStep if it does not recover.";
+  const clearCompletion = () => {
+    completion = null;
+    if (completionTimer !== undefined) {
+      clearTimeout(completionTimer);
+      completionTimer = undefined;
+    }
+  };
+  const startCompletion = (routineName: string) => {
+    clearCompletion();
+    const active = { routineName, until: Date.now() + G2_COMPLETION_MS };
+    completion = active;
+    completionTimer = setTimeout(() => {
+      if (closed || completion !== active) return;
+      completion = null;
+      completionTimer = undefined;
+      void render();
+    }, G2_COMPLETION_MS);
+  };
 
   // There is only one transport writer. A slow tick must not consume a tap on
   // the same displayed step, but a new step/selection must be displayed first.
@@ -298,13 +331,26 @@ export async function attachGlasses(
         const refresh = forceRefresh;
         forceRefresh = false;
         const state = controller.getSnapshot();
+        const now = Date.now();
+        const latest = state.history[0];
+        if (latest?.id !== knownHistoryId) {
+          knownHistoryId = latest?.id;
+          clearCompletion();
+          if (latest?.outcome === "completed" && !state.active) {
+            startCompletion(latest.name);
+          }
+        }
+        if (state.active || (completion && completion.until <= now)) clearCompletion();
         const position = state.routines.findIndex((r) => r.id === selectedId);
         const index =
           position >= 0
             ? position
             : Math.max(0, Math.min(displayedSelection, state.routines.length - 1));
         selectedId = state.routines[index]?.id;
-        const content = glassesText(state, index, Date.now());
+        const content =
+          !state.active && completion
+            ? glassesCompletionText(state.language, completion.routineName)
+            : glassesText(state, index, now);
         if (content !== shown || refresh || needsRebuild) {
           slowSend = setTimeout(() => {
             if (!closed) {
@@ -376,6 +422,12 @@ export async function attachGlasses(
       void render(true);
       return;
     }
+    if (completion) {
+      // Keep the confirmation visible and absorb repeated taps so a burst
+      // cannot select or start a routine when the selection screen returns.
+      if (input === "tap") lastTap = Date.now();
+      return;
+    }
     if (
       displayed !== controller.getSnapshot() ||
       selectedId !== displayed.routines[displayedSelection]?.id
@@ -430,6 +482,7 @@ export async function attachGlasses(
     closed = true;
     clearInterval(interval);
     clearTimeout(slowSend);
+    clearCompletion();
     unsubscribeRecovery();
     unsubscribeState();
     unsubscribeEvents?.();
