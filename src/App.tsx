@@ -1,4 +1,5 @@
 import { RoutineActions } from "./RoutineActions";
+import { FocusScreen } from "./FocusScreen";
 import { RoutineEditor } from "./RoutineEditor";
 import { Help } from "./Help";
 import { Toast, useToast } from "./Toast";
@@ -62,9 +63,13 @@ export function App({
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const t = copy[state.language];
+  const a = state.active;
+  const active = a !== null;
   const atRoutineLimit = state.routines.length >= 30;
   const firstRun = state.routines.length === 0;
   const [tab, setTab] = useState<(typeof tabs)[number]>("home");
+  const [focus, setFocus] = useState(false);
+  const wasActive = useRef(active);
   const [draft, setDraft] = useState<Routine | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -80,6 +85,17 @@ export function App({
     setTemplates(makeTemplates(state.language));
     document.documentElement.lang = state.language;
   }, [state.language]);
+  useEffect(() => {
+    // Enter the focus screen whenever a session starts, including from G2.
+    // Returning Home is explicit, and finishing or cancelling closes it.
+    if (active && !wasActive.current) {
+      setTab("home");
+      setFocus(true);
+    } else if (!active) {
+      setFocus(false);
+    }
+    wasActive.current = active;
+  }, [active]);
   useEffect(() => {
     const update = () => setNow(Date.now());
     const interval = setInterval(update, 1000);
@@ -103,8 +119,6 @@ export function App({
       setPending(false);
     }
   };
-  const a = state.active;
-  const execution = useRef<HTMLElement>(null);
   const status = a?.status === "paused" ? t.paused : t.active;
   const recent = lastRunnableRoutine(state);
   const completedIds = completedToday(state.history, now);
@@ -185,6 +199,28 @@ export function App({
     setReturnTo(null);
   };
 
+  if (focus && a)
+    return (
+      <FocusScreen
+        session={a}
+        t={t}
+        pending={pending}
+        now={now}
+        preview={preview}
+        error={error || deviceError}
+        onHome={() => setFocus(false)}
+        onNext={() => {
+          void send({ type: "next", expected: token(a) });
+        }}
+        onTogglePause={() => {
+          void send({ type: "togglePause", expected: token(a) });
+        }}
+        onCancel={() => {
+          void send({ type: "cancel", expected: token(a) });
+        }}
+      />
+    );
+
   if (draft && tab === "home")
     return (
       <div className="flex h-dvh flex-col">
@@ -215,10 +251,7 @@ export function App({
         <button
           type="button"
           className="mx-auto block w-full max-w-2xl shrink-0 bg-primary px-4 py-2 text-left text-primary-foreground shadow-md"
-          onClick={() => {
-            execution.current?.focus({ preventScroll: true });
-            execution.current?.scrollIntoView({ block: "start" });
-          }}
+          onClick={() => setFocus(true)}
         >
           <span className="flex items-center gap-2 text-sm">
             <span className="shrink-0 text-green-200">{status}</span>
@@ -282,7 +315,7 @@ export function App({
                 </Card>
               )}
               {a && (
-                <Card ref={execution} tabIndex={-1} className="border-0 bg-[#142d21] text-white">
+                <Card className="border-0 bg-[#142d21] text-white">
                   <div className="flex items-center justify-between text-xs tracking-wider text-green-200">
                     <span>
                       {status} · {a.routine.name}

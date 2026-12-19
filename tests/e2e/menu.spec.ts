@@ -45,6 +45,9 @@ for (const language of ["en", "ja"] as const) {
       320,
     );
     await start.click();
+    await expect(button(t.backToHome)).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await button(t.backToHome).click();
     await expect(start).toBeDisabled();
   });
 }

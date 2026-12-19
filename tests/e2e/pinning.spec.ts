@@ -29,6 +29,7 @@ test("pin, edit, restore and delete routines in English and Japanese", async ({ 
   await action("Second", "固定解除").click();
   await expect(names).toHaveText(["Edited", "First", "Second"]);
   await action("Edited", "開始").click();
+  await page.getByRole("button", { name: "ホームに戻る" }).click();
   await action("Edited", "ルーティンの操作 · Edited").click();
   await expect(action("Edited", "削除")).toBeDisabled();
   await action("Edited", "キャンセル").click();
