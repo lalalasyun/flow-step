@@ -1,10 +1,26 @@
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
-import type { Ref } from "react";
+import { useMemo, useState, type Ref } from "react";
 import { newId, type Routine } from "./domain/model";
+import { parseSmartPaste, SMART_PASTE_MAX_STEPS, type SmartPasteIssue } from "./domain/smartPaste";
 import type { copy } from "./i18n";
 
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
+
+function describeIssue(issue: SmartPasteIssue, t: (typeof copy)[keyof typeof copy]) {
+  switch (issue.kind) {
+    case "multipleTimers":
+      return t.smartPasteMultipleTimers(issue.line, issue.values);
+    case "invalidTimer":
+      return t.smartPasteInvalidTimer(issue.line, issue.value);
+    case "approximateTimer":
+      return t.smartPasteApproximateTimer(issue.line, issue.value);
+    case "timerWithoutTitle":
+      return t.smartPasteTimerWithoutTitle(issue.line, issue.value);
+    case "titleTooLong":
+      return t.smartPasteTitleTooLong(issue.line);
+  }
+}
 
 export function RoutineEditor({
   draft,
@@ -29,6 +45,25 @@ export function RoutineEditor({
   onSave: () => Promise<void>;
   onCancel: () => void;
 }) {
+  const [smartPasteOpen, setSmartPasteOpen] = useState(false);
+  const [smartPasteText, setSmartPasteText] = useState("");
+  const preview = useMemo(() => parseSmartPaste(smartPasteText), [smartPasteText]);
+  const previewSteps = preview.steps.slice(0, SMART_PASTE_MAX_STEPS);
+  const overflow = preview.steps.length - previewSteps.length;
+  const applySmartPaste = () => {
+    if (pending || preview.steps.length === 0 || preview.issues.length > 0) return;
+    onChange({
+      ...draft,
+      ...(preview.name ? { name: preview.name } : {}),
+      steps: previewSteps.map((step) => ({
+        id: newId(),
+        title: step.title,
+        seconds: step.seconds,
+      })),
+    });
+    setSmartPasteText("");
+    setSmartPasteOpen(false);
+  };
   const updateStep = (index: number, change: Partial<Routine["steps"][number]>) =>
     onChange({
       ...draft,
@@ -54,9 +89,108 @@ export function RoutineEditor({
         </p>
       )}
       <Card>
-        <h1 className="mb-4 text-2xl font-bold tracking-tight">
-          {existing ? t.editRoutine : t.add}
-        </h1>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">{existing ? t.editRoutine : t.add}</h1>
+          <Button
+            variant="outline"
+            aria-expanded={smartPasteOpen}
+            aria-controls="smart-paste-panel"
+            disabled={pending}
+            onClick={() => setSmartPasteOpen((open) => !open)}
+          >
+            {t.smartPaste}
+          </Button>
+        </div>
+        {smartPasteOpen && (
+          <section
+            id="smart-paste-panel"
+            aria-label={t.smartPaste}
+            className="mb-4 space-y-3 rounded-xl border border-border bg-muted p-3"
+          >
+            <p className="text-sm text-muted-foreground">{t.smartPasteHelp}</p>
+            <label className="block text-sm font-medium">
+              {t.smartPasteInput}
+              <textarea
+                className="min-h-32 w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                rows={5}
+                value={smartPasteText}
+                placeholder={t.smartPastePlaceholder}
+                onChange={(e) => setSmartPasteText(e.target.value)}
+              />
+            </label>
+            {smartPasteText.trim() && (
+              <div
+                className="space-y-2 rounded-lg border border-border bg-white p-3"
+                aria-live="polite"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-semibold">{t.smartPastePreview}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {t.stepCount(preview.steps.length)}
+                  </p>
+                </div>
+                {preview.name && (
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">{t.smartPasteName}:</span>{" "}
+                    <span className="font-semibold">{preview.name}</span>
+                  </p>
+                )}
+                {previewSteps.length > 0 ? (
+                  <ol className="space-y-1">
+                    {previewSteps.map((step, i) => (
+                      <li
+                        key={step.line}
+                        className="flex flex-wrap justify-between gap-2 rounded-md bg-muted px-2 py-1.5 text-sm"
+                      >
+                        <span className="min-w-0 flex-1 break-words">
+                          <span className="mr-1 tabular-nums text-muted-foreground">{i + 1}.</span>
+                          {step.title}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {step.seconds === null
+                            ? t.untimed
+                            : t.duration(Math.floor(step.seconds / 60), step.seconds % 60)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t.smartPasteNoSteps}</p>
+                )}
+                {overflow > 0 && (
+                  <p
+                    role="status"
+                    className="rounded-md border border-destructive bg-muted px-2 py-1.5 text-sm text-destructive"
+                  >
+                    {t.smartPasteOverflow(preview.steps.length)}
+                  </p>
+                )}
+                {preview.issues.length > 0 && (
+                  <div className="space-y-1 rounded-md border border-destructive bg-muted px-2 py-1.5 text-sm text-destructive">
+                    <p className="font-semibold">{t.smartPasteFix}</p>
+                    <ul className="list-disc space-y-1 pl-5">
+                      {preview.issues.map((issue, i) => (
+                        <li key={`${issue.kind}-${issue.line}-${i}`}>{describeIssue(issue, t)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={pending || preview.steps.length === 0 || preview.issues.length > 0}
+                onClick={applySmartPaste}
+              >
+                {t.smartPasteApply}
+              </Button>
+              <Button variant="ghost" disabled={pending} onClick={() => setSmartPasteOpen(false)}>
+                {t.smartPasteClose}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{t.smartPasteNoChange}</p>
+          </section>
+        )}
         <form
           className="space-y-3"
           onSubmit={(e) => {
