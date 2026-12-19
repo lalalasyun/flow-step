@@ -148,6 +148,7 @@ for (const ja of [false, true]) {
       const timer = page.getByText(/^0[01]:\d\d$/);
       await expect(timer).toBeVisible();
       const before = await timer.innerText();
+      await button(ja ? "ホームに戻る" : "Back to home").click();
       for (const name of [ja ? "履歴" : "History", ja ? "設定" : "Settings", home]) {
         await openTab(page, name);
         const main = page.getByRole("main");

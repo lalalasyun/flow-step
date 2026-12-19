@@ -33,6 +33,12 @@ for (const language of ["en", "ja"] as const) {
       for (const index of [0, 0, 1]) (buttons[index] as HTMLButtonElement).click();
     });
     await expect(page.getByRole("heading", { name: "A", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(starts).toHaveCount(0);
+    await page.getByRole("button", { name: t.backToHome, exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: new RegExp(t.backToSession) }),
+    ).toHaveAccessibleName(`${t.active} ${"A".repeat(60)} 1/1 A ${t.backToSession}`);
     await expect(starts.first()).toBeDisabled();
     await expect(starts.last()).toBeDisabled();
     await page.getByRole("button", { name: t.pause, exact: true }).click();
