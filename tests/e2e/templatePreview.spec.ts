@@ -79,10 +79,20 @@ for (const language of ["en", "ja"] as const) {
         step.title,
       );
     }
-    await expect(page.getByLabel(t.minutes, { exact: true }).first()).toHaveValue("");
-    await expect(page.getByLabel(t.seconds, { exact: true }).first()).toHaveValue("");
-    await expect(page.getByLabel(t.minutes, { exact: true }).last()).toHaveValue("25");
-    await expect(page.getByLabel(t.seconds, { exact: true }).last()).toHaveValue("00");
+    const switches = page.getByRole("switch", { name: t.timer, exact: true });
+    await expect(switches).toHaveCount(template.steps.length);
+    for (const [index, step] of template.steps.entries()) {
+      await expect(switches.nth(index)).toHaveAttribute(
+        "aria-checked",
+        String(step.seconds !== null),
+      );
+    }
+    const minutesInputs = page.getByLabel(t.minutes, { exact: true });
+    const secondsInputs = page.getByLabel(t.seconds, { exact: true });
+    await expect(minutesInputs).toHaveCount(1);
+    await expect(minutesInputs).toHaveValue("25");
+    await expect(secondsInputs).toHaveCount(1);
+    await expect(secondsInputs).toHaveValue("00");
     // Leaving the editor discards the applied template.
     await button(t.cancel).click();
     await expect(page.getByRole("article")).toHaveCount(1);

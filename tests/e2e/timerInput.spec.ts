@@ -44,11 +44,14 @@ for (const language of ["en", "ja"] as const) {
     const minutes = () => page.getByLabel(t.minutes, { exact: true });
     const seconds = () => page.getByLabel(t.seconds, { exact: true });
 
+    const switches = page.getByRole("switch", { name: t.timer, exact: true });
     await openEditor();
+    await expect(switches.nth(0)).toHaveAttribute("aria-checked", "true");
+    await expect(switches.nth(1)).toHaveAttribute("aria-checked", "false");
+    await expect(minutes()).toHaveCount(1);
+    await expect(seconds()).toHaveCount(1);
     await expect(minutes().nth(0)).toHaveValue("25");
     await expect(seconds().nth(0)).toHaveValue("00");
-    await expect(minutes().nth(1)).toHaveValue("");
-    await expect(seconds().nth(1)).toHaveValue("");
     await expect(page.getByText(t.timerEquivalent(1500), { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,
@@ -63,6 +66,9 @@ for (const language of ["en", "ja"] as const) {
 
     // Entering 25 minutes 00 seconds stores 1500 seconds and reopens as 25/00.
     await openEditor();
+    await expect(minutes()).toHaveCount(1);
+    await switches.nth(1).click();
+    await expect(minutes()).toHaveCount(2);
     await minutes().nth(1).fill("25");
     await seconds().nth(1).fill("00");
     await expect(page.getByText(t.timerEquivalent(1500), { exact: true }).last()).toBeVisible();
@@ -126,6 +132,7 @@ for (const language of ["en", "ja"] as const) {
     await button(t.edit).click();
     const minutes = page.getByLabel(t.minutes, { exact: true });
     const seconds = page.getByLabel(t.seconds, { exact: true });
+    await page.getByRole("switch", { name: t.timer, exact: true }).click();
 
     // Out-of-range seconds field.
     await minutes.fill("25");

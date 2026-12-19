@@ -37,10 +37,22 @@ for (const language of ["en", "ja"] as const) {
     );
     await mixed.getByRole("button", { name: t.actions }).click();
     await mixed.getByRole("button", { name: t.edit, exact: true }).click();
+    const switches = page.getByRole("switch", { name: t.timer, exact: true });
+    await expect(switches.nth(0)).toHaveAttribute("aria-checked", "true");
+    await expect(switches.nth(1)).toHaveAttribute("aria-checked", "false");
+    await expect(switches.nth(2)).toHaveAttribute("aria-checked", "true");
+    const minutes = page.getByLabel(t.minutes, { exact: true });
     const seconds = page.getByLabel(t.seconds, { exact: true });
+    await expect(minutes).toHaveCount(2);
+    await expect(seconds).toHaveCount(2);
     await expect(seconds.nth(0)).toHaveValue("35");
-    await expect(seconds.nth(1)).toHaveValue("");
-    await expect(seconds.nth(2)).toHaveValue("30");
+    await expect(seconds.nth(1)).toHaveValue("30");
+    await switches.nth(1).click();
+    await expect(minutes).toHaveCount(3);
+    await expect(seconds).toHaveCount(3);
+    await expect(minutes.nth(1)).toHaveValue("1");
+    await expect(seconds.nth(1)).toHaveValue("00");
+    await minutes.nth(1).fill("0");
     await seconds.nth(1).fill("55");
     await page.getByRole("button", { name: t.save }).click();
     await expect(
