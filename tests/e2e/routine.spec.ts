@@ -17,7 +17,8 @@ test("create, run, reload, complete and clear a routine in preview", async ({ pa
   await page.getByRole("button", { name: "New routine" }).click();
   await page.getByLabel("Routine name").fill("Test morning");
   await page.getByLabel("Step 1", { exact: true }).fill("Prepare bag");
-  await page.getByLabel("Seconds (optional)").fill("60");
+  await page.getByLabel("Minutes", { exact: true }).fill("1");
+  await page.getByLabel("Seconds", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Add step" }).click();
   await page.getByLabel("Step 2", { exact: true }).fill("Leave");
   await page.getByRole("button", { name: "Save routine" }).click();
@@ -142,7 +143,8 @@ for (const ja of [false, true]) {
       await button(ja ? "新規作成" : "New routine").click();
       await page.getByLabel(ja ? "ルーティン名" : "Routine name").fill("A".repeat(60));
       await page.getByLabel(ja ? "ステップ 1" : "Step 1", { exact: true }).fill("Prepare");
-      await page.getByLabel(ja ? "秒数（任意）" : "Seconds (optional)").fill("60");
+      await page.getByLabel(ja ? "分" : "Minutes", { exact: true }).fill("1");
+      await page.getByLabel(ja ? "秒" : "Seconds", { exact: true }).fill("0");
       await button(ja ? "保存" : "Save routine").click();
       await button(ja ? "開始" : "Start").click();
       const timer = page.getByText(/^0[01]:\d\d$/);
