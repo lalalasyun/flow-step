@@ -282,6 +282,7 @@ export function App({
           <RoutineEditor
             draft={draft}
             existing={state.routines.some((routine) => routine.id === draft.id)}
+            language={state.language}
             t={t}
             pending={pending}
             error={error}
