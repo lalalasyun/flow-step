@@ -5,6 +5,7 @@ import { TemplatePreview } from "./TemplatePreview";
 import { Help } from "./Help";
 import { Toast, useToast } from "./Toast";
 import { completedToday } from "./domain/completedToday";
+import { hasUnsavedChanges } from "./domain/draft";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as v from "valibot";
 import type { Controller } from "./application/controller";
@@ -72,6 +73,7 @@ export function App({
   const [focus, setFocus] = useState(false);
   const wasActive = useRef(active);
   const [draft, setDraft] = useState<Routine | null>(null);
+  const [initialDraft, setInitialDraft] = useState<Routine | null>(null);
   const [templatePreview, setTemplatePreview] = useState<Routine | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -152,12 +154,29 @@ export function App({
       if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
       setReturnTo(parsed.output.id);
       setDraft(null);
+      setInitialDraft(null);
       // The engine persisted and verified the write before publishing state.
       notify(t.saveToast);
     } else {
       // A rejected write keeps the draft open and the focus where the user was.
       saveButton.current?.focus({ preventScroll: true });
     }
+  };
+  const draftChanged =
+    draft !== null && initialDraft !== null && hasUnsavedChanges(initialDraft, draft);
+  const confirmDiscard = () => !draftChanged || confirm(t.discardConfirm);
+  const beginDraft = (routine: Routine) => {
+    if (!confirmDiscard()) return false;
+    setError("");
+    setDraft(routine);
+    setInitialDraft(structuredClone(routine));
+    return true;
+  };
+  const closeDraft = () => {
+    if (!confirmDiscard()) return;
+    setError("");
+    setDraft(null);
+    setInitialDraft(null);
   };
 
   const templateButtons = (
@@ -237,9 +256,7 @@ export function App({
                 id: newId(),
                 steps: templatePreview.steps.map((step) => ({ ...step, id: newId() })),
               };
-              setError("");
-              setTemplatePreview(null);
-              setDraft(routine);
+              if (beginDraft(routine)) setTemplatePreview(null);
             }}
             onCancel={() => {
               setError("");
@@ -265,10 +282,7 @@ export function App({
             saveButton={saveButton}
             onChange={setDraft}
             onSave={save}
-            onCancel={() => {
-              setError("");
-              setDraft(null);
-            }}
+            onCancel={closeDraft}
           />
         </main>
         <Tabs tab={tab} onSelect={setTab} t={t} />
@@ -534,7 +548,7 @@ export function App({
                             pending={pending}
                             atLimit={atRoutineLimit}
                             active={a?.routine.id === r.id}
-                            onDraft={setDraft}
+                            onDraft={beginDraft}
                             onDelete={async () => {
                               if (
                                 (await send({ type: "delete", id: r.id })) &&
@@ -585,6 +599,7 @@ export function App({
                       if (ok) {
                         setFilter("");
                         setDraft(null);
+                        setInitialDraft(null);
                         setTemplatePreview(null);
                       }
                     });
@@ -609,7 +624,7 @@ export function App({
             className="shrink-0"
             disabled={pending || atRoutineLimit}
             aria-describedby={atRoutineLimit ? "routine-limit" : undefined}
-            onClick={() => setDraft(blank())}
+            onClick={() => beginDraft(blank())}
           >
             {t.add}
           </Button>

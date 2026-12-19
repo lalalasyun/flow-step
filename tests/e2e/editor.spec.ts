@@ -41,10 +41,16 @@ for (const language of ["en", "ja"] as const) {
     await expect(name).toBeFocused();
     await expect(name).toHaveValue("Alpha");
 
-    // Cancelling keeps the stored routine.
+    // Cancelling asks before discarding edits and keeps the stored routine.
+    let discardMessage = "";
     await name.fill("Discarded");
+    page.once("dialog", (dialog) => {
+      discardMessage = dialog.message();
+      void dialog.accept();
+    });
     await button(t.cancel).click();
     await expect(routine("Alpha")).toContainText("Prepare");
+    expect(discardMessage).toBe(t.discardConfirm);
     await page.reload();
     await expect(routine("Alpha")).toContainText("Prepare");
     await expect(heading("Discarded")).toHaveCount(0);
