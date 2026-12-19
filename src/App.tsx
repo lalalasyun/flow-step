@@ -1,4 +1,5 @@
 import { RoutineActions } from "./RoutineActions";
+import { RoutineEditor } from "./RoutineEditor";
 import { Help } from "./Help";
 import { Toast, useToast } from "./Toast";
 import { completedToday } from "./domain/completedToday";
@@ -22,6 +23,34 @@ const blank = (): Routine => ({
   steps: [{ id: newId(), title: "", seconds: null }],
 });
 
+function Tabs({
+  tab,
+  onSelect,
+  t,
+}: {
+  tab: (typeof tabs)[number];
+  onSelect: (tab: (typeof tabs)[number]) => void;
+  t: (typeof copy)[keyof typeof copy];
+}) {
+  return (
+    <nav className="shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid max-w-2xl grid-cols-3 gap-1 p-2">
+        {tabs.map((id) => (
+          <Button
+            key={id}
+            variant={tab === id ? "default" : "ghost"}
+            aria-current={tab === id ? "page" : undefined}
+            className="px-1 aria-current:underline underline-offset-4"
+            onClick={() => onSelect(id)}
+          >
+            {t[id]}
+          </Button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function App({
   controller,
   preview,
@@ -37,6 +66,7 @@ export function App({
   const firstRun = state.routines.length === 0;
   const [tab, setTab] = useState<(typeof tabs)[number]>("home");
   const [draft, setDraft] = useState<Routine | null>(null);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const groups = [...new Set(state.routines.map((r) => r.group ?? ""))].sort();
   const selectedGroup = filter.slice("group:".length);
@@ -104,6 +134,7 @@ export function App({
     }
     if (await send({ type: "save", routine: parsed.output })) {
       if (selectedGroup !== (parsed.output.group ?? "")) setFilter("");
+      setReturnTo(parsed.output.id);
       setDraft(null);
       // The engine persisted and verified the write before publishing state.
       notify(t.saveToast);
@@ -112,19 +143,6 @@ export function App({
       saveButton.current?.focus({ preventScroll: true });
     }
   };
-  const updateStep = (index: number, change: Partial<Routine["steps"][number]>) =>
-    setDraft((old) =>
-      old
-        ? { ...old, steps: old.steps.map((s, i) => (i === index ? { ...s, ...change } : s)) }
-        : old,
-    );
-  const move = (index: number, delta: number) =>
-    setDraft((old) => {
-      if (!old || index + delta < 0 || index + delta >= old.steps.length) return old;
-      const steps = [...old.steps];
-      [steps[index], steps[index + delta]] = [steps[index + delta], steps[index]];
-      return { ...old, steps };
-    });
 
   const templateButtons = (
     <div className="flex flex-wrap gap-2">
@@ -158,6 +176,38 @@ export function App({
       <pre className="mt-3 whitespace-pre-wrap font-mono text-sm">{glassesText(state, 0, now)}</pre>
     </Card>
   ) : null;
+
+  // Saving leaves the dedicated editor and returns to the routine's card.
+  const restore = (node: HTMLElement | null) => {
+    if (!node) return;
+    node.scrollIntoView({ block: "nearest" });
+    node.focus({ preventScroll: true });
+    setReturnTo(null);
+  };
+
+  if (draft && tab === "home")
+    return (
+      <div className="flex h-dvh flex-col">
+        <main className="flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+          <RoutineEditor
+            draft={draft}
+            existing={state.routines.some((routine) => routine.id === draft.id)}
+            t={t}
+            pending={pending}
+            error={error}
+            groups={groups}
+            saveButton={saveButton}
+            onChange={setDraft}
+            onSave={save}
+            onCancel={() => {
+              setError("");
+              setDraft(null);
+            }}
+          />
+        </main>
+        <Tabs tab={tab} onSelect={setTab} t={t} />
+      </div>
+    );
 
   return (
     <div className="flex h-dvh flex-col">
@@ -328,7 +378,7 @@ export function App({
                         <Button
                           variant="ghost"
                           className="text-destructive"
-                          disabled={pending || !!draft}
+                          disabled={pending}
                           onClick={async () => {
                             if (
                               confirm(t.deleteGroupConfirm(selectedGroup)) &&
@@ -346,6 +396,8 @@ export function App({
                     {visible.map((r, index) => (
                       <article
                         key={r.id}
+                        ref={returnTo === r.id ? restore : undefined}
+                        tabIndex={-1}
                         className="flex flex-wrap items-center gap-2 py-2 sm:py-3"
                       >
                         <div className="flex w-full items-center gap-2">
@@ -434,118 +486,6 @@ export function App({
                   </div>
                 </Card>
               )}
-              {draft && (
-                <Card>
-                  <h2 className="mb-4 text-lg font-semibold">{t.edit}</h2>
-                  <form
-                    className="space-y-3"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void save();
-                    }}
-                  >
-                    <label className="block text-sm font-medium">
-                      {t.name}
-                      <input
-                        autoFocus
-                        className={field}
-                        required
-                        maxLength={60}
-                        value={draft.name}
-                        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                      />
-                    </label>
-                    <label className="block text-sm font-medium">
-                      {t.group}
-                      <input
-                        className={field}
-                        list="routine-groups"
-                        maxLength={60}
-                        placeholder={t.ungrouped}
-                        value={draft.group ?? ""}
-                        onChange={(e) => setDraft({ ...draft, group: e.target.value })}
-                      />
-                    </label>
-                    <datalist id="routine-groups">
-                      {[...new Set([...t.suggestions, ...groups])].filter(Boolean).map((group) => (
-                        <option key={group} value={group} />
-                      ))}
-                    </datalist>
-                    {draft.steps.map((s, i) => (
-                      <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
-                        <label className="block text-sm">
-                          {t.step} {i + 1}
-                          <input
-                            className={field}
-                            required
-                            maxLength={60}
-                            value={s.title}
-                            onChange={(e) => updateStep(i, { title: e.target.value })}
-                          />
-                        </label>
-                        <label className="block text-sm">
-                          {t.seconds}
-                          <input
-                            className={field}
-                            type="number"
-                            min={1}
-                            max={86400}
-                            step={1}
-                            value={s.seconds ?? ""}
-                            onChange={(e) =>
-                              updateStep(i, {
-                                seconds: e.target.value === "" ? null : Number(e.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                        <div className="flex flex-wrap gap-1">
-                          <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
-                            {t.moveUp}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            disabled={i === draft.steps.length - 1}
-                            onClick={() => move(i, 1)}
-                          >
-                            {t.moveDown}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            disabled={draft.steps.length === 1}
-                            onClick={() =>
-                              setDraft({ ...draft, steps: draft.steps.filter((_, j) => i !== j) })
-                            }
-                          >
-                            {t.remove}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                    <Button
-                      variant="outline"
-                      disabled={draft.steps.length >= 20}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          steps: [...draft.steps, { id: newId(), title: "", seconds: null }],
-                        })
-                      }
-                    >
-                      {t.addStep}
-                    </Button>
-                    <div className="flex flex-wrap gap-2">
-                      <Button ref={saveButton} type="submit" disabled={pending}>
-                        {t.save}
-                      </Button>
-                      <Button variant="ghost" onClick={() => setDraft(null)}>
-                        {t.cancel}
-                      </Button>
-                    </div>
-                  </form>
-                  <p className="mt-3 text-xs text-muted-foreground">{t.limit}</p>
-                </Card>
-              )}
               {!firstRun && templatesCard}
               {!firstRun && previewCard}
             </>
@@ -594,7 +534,7 @@ export function App({
           )}
         </div>
       </main>
-      {tab === "home" && !draft && (
+      {tab === "home" && (
         <div className="mx-auto flex w-full max-w-2xl shrink-0 items-center justify-end gap-3 border-t border-border bg-card px-4 py-2">
           {atRoutineLimit && (
             <p id="routine-limit" role="status" className="text-sm text-muted-foreground">
@@ -611,21 +551,7 @@ export function App({
           </Button>
         </div>
       )}
-      <nav className="shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-2xl grid-cols-3 gap-1 p-2">
-          {tabs.map((id) => (
-            <Button
-              key={id}
-              variant={tab === id ? "default" : "ghost"}
-              aria-current={tab === id ? "page" : undefined}
-              className="px-1 aria-current:underline underline-offset-4"
-              onClick={() => setTab(id)}
-            >
-              {t[id]}
-            </Button>
-          ))}
-        </div>
-      </nav>
+      <Tabs tab={tab} onSelect={setTab} t={t} />
       <Toast toast={toast} />
     </div>
   );
