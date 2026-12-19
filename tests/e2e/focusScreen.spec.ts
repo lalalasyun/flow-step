@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptySnapshot } from "../../src/domain/model";
+import { makeTemplates } from "../../src/domain/templates";
 import { copy } from "../../src/i18n";
 
 const KEY = "flowstep.snapshot.v1";
@@ -293,5 +294,38 @@ for (const language of ["en", "ja"] as const) {
     await expect
       .poll(async () => (await g2()).text)
       .toContain(language === "ja" ? "タップで開始" : "Tap to start");
+  });
+
+  test(`G2 start while a template preview is open shows the focus screen (${language})`, async ({
+    page,
+  }) => {
+    const template = makeTemplates(language)[0];
+    await page.setViewportSize({ width: 320, height: 568 });
+    await g2Host(page, routineSnapshot(language));
+    await page.goto("/");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+    const g2 = () =>
+      page.evaluate(() => (window as unknown as { __g2: { text: string; sends: number } }).__g2);
+    await expect(page.getByText(t.connected)).toBeVisible();
+    await expect.poll(async () => (await g2()).sends).toBeGreaterThan(0);
+
+    // A template opens its preview (or the editor before previews exist) and
+    // leaves Home without starting a session.
+    await button(template.name).click();
+    await expect(heading(template.name).or(heading(t.add))).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+
+    // A G2 tap starts the selected routine and must show the focus screen
+    // instead of leaving the template preview on screen.
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("evenHubEvent", { detail: { sysEvent: {} } }));
+    });
+    await expect(heading("First step")).toBeVisible();
+    await expect(button(t.backToHome)).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(heading(template.name)).toHaveCount(0);
+    await expect(heading(t.add)).toHaveCount(0);
+    await expect.poll(async () => (await g2()).text).toContain("First step");
   });
 }

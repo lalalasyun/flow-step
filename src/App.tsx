@@ -191,14 +191,8 @@ export function App({
     </Card>
   ) : null;
 
-  // Saving leaves the dedicated editor and returns to the routine's card.
-  const restore = (node: HTMLElement | null) => {
-    if (!node) return;
-    node.scrollIntoView({ block: "nearest" });
-    node.focus({ preventScroll: true });
-    setReturnTo(null);
-  };
-
+  // Keep the focus screen ahead of other full-screen views so a session
+  // started from G2 is always shown immediately.
   if (focus && a)
     return (
       <FocusScreen
@@ -220,6 +214,14 @@ export function App({
         }}
       />
     );
+
+  // Saving leaves the dedicated editor and returns to the routine's card.
+  const restore = (node: HTMLElement | null) => {
+    if (!node) return;
+    node.scrollIntoView({ block: "nearest" });
+    node.focus({ preventScroll: true });
+    setReturnTo(null);
+  };
 
   if (draft && tab === "home")
     return (
