@@ -1,8 +1,9 @@
 import { Button } from "./components/ui/button";
 import { Card } from "./components/ui/card";
+import { G2LivePreview } from "./G2LivePreview";
 import { TimerInput } from "./TimerInput";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { newId, type Routine } from "./domain/model";
+import { newId, type Language, type Routine } from "./domain/model";
 import { parseSmartPaste, SMART_PASTE_MAX_STEPS, type SmartPasteIssue } from "./domain/smartPaste";
 import { formatTimerFields, parseTimerFields, type TimerInputFields } from "./domain/timerInput";
 import type { copy } from "./i18n";
@@ -29,6 +30,7 @@ function describeIssue(issue: SmartPasteIssue, t: (typeof copy)[keyof typeof cop
 export function RoutineEditor({
   draft,
   existing,
+  language,
   t,
   pending,
   error,
@@ -39,6 +41,7 @@ export function RoutineEditor({
 }: {
   draft: Routine;
   existing: boolean;
+  language: Language;
   t: (typeof copy)[keyof typeof copy];
   pending: boolean;
   error: string;
@@ -299,6 +302,7 @@ export function RoutineEditor({
               <option key={group} value={group} />
             ))}
           </datalist>
+          <G2LivePreview draft={draft} language={language} t={t} />
           {draft.steps.map((s, i) => (
             <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
               <label className="block text-sm">
