@@ -131,11 +131,11 @@ export function G2LivePreview({
       <div
         role="group"
         aria-label={t.g2ScreenLabel}
-        className="mx-auto aspect-[2/1] w-full overflow-hidden rounded-xl border border-border bg-[#101b16] p-1.5 text-green-300 shadow-inner [container-type:inline-size] sm:p-2"
+        className="mx-auto aspect-[2/1] w-full overflow-hidden rounded-xl border border-border bg-[#101b16] p-[3%] text-green-300 shadow-inner [container-type:inline-size]"
       >
         <pre
           className="h-full w-full whitespace-pre font-mono"
-          style={{ fontSize: "clamp(8.5px, 3.8cqw, 13px)", lineHeight: 1.45 }}
+          style={{ fontSize: "clamp(7px, 3.4cqw, 13px)", lineHeight: 1.3 }}
         >
           {screenText}
         </pre>
