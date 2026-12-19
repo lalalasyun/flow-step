@@ -29,6 +29,8 @@ for (const language of ["en", "ja"] as const) {
     await button(t.cancel).click();
 
     await button(ja ? "朝の準備" : "Morning").click();
+    await expect(heading(ja ? "朝の準備" : "Morning")).toBeVisible();
+    await button(t.useTemplate).click();
     await button(t.save).click();
     const row = page.getByRole("article").first();
     await expect(row).toHaveCount(1);

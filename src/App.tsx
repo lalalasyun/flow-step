@@ -1,5 +1,6 @@
 import { RoutineActions } from "./RoutineActions";
 import { RoutineEditor } from "./RoutineEditor";
+import { TemplatePreview } from "./TemplatePreview";
 import { Help } from "./Help";
 import { Toast, useToast } from "./Toast";
 import { completedToday } from "./domain/completedToday";
@@ -66,6 +67,7 @@ export function App({
   const firstRun = state.routines.length === 0;
   const [tab, setTab] = useState<(typeof tabs)[number]>("home");
   const [draft, setDraft] = useState<Routine | null>(null);
+  const [templatePreview, setTemplatePreview] = useState<Routine | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const groups = [...new Set(state.routines.map((r) => r.group ?? ""))].sort();
@@ -150,13 +152,10 @@ export function App({
         <Button
           key={r.id}
           variant="outline"
-          onClick={() =>
-            setDraft({
-              ...r,
-              id: newId(),
-              steps: r.steps.map((s) => ({ ...s, id: newId() })),
-            })
-          }
+          onClick={() => {
+            setError("");
+            setTemplatePreview(r);
+          }}
           disabled={pending || atRoutineLimit}
         >
           {r.name}
@@ -184,6 +183,35 @@ export function App({
     node.focus({ preventScroll: true });
     setReturnTo(null);
   };
+
+  if (templatePreview && tab === "home")
+    return (
+      <div className="flex h-dvh flex-col">
+        <main className="flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+          <TemplatePreview
+            template={templatePreview}
+            language={state.language}
+            t={t}
+            pending={pending}
+            onApply={() => {
+              const routine = {
+                ...templatePreview,
+                id: newId(),
+                steps: templatePreview.steps.map((step) => ({ ...step, id: newId() })),
+              };
+              setError("");
+              setTemplatePreview(null);
+              setDraft(routine);
+            }}
+            onCancel={() => {
+              setError("");
+              setTemplatePreview(null);
+            }}
+          />
+        </main>
+        <Tabs tab={tab} onSelect={setTab} t={t} />
+      </div>
+    );
 
   if (draft && tab === "home")
     return (
@@ -522,6 +550,7 @@ export function App({
                       if (ok) {
                         setFilter("");
                         setDraft(null);
+                        setTemplatePreview(null);
                       }
                     });
                   }

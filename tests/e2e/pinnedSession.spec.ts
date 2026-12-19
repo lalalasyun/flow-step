@@ -6,6 +6,7 @@ test("return from the pinned session without resuming or restarting it", async (
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const pin = page.getByRole("button", { name: /Back to session|実行画面に戻る/ });
   await button("Morning").click();
+  await button("Use this template").click();
   await button("Save routine").click();
   await expect(pin).toHaveCount(0);
   await button("Start").click();
