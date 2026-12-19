@@ -60,8 +60,12 @@ for (const language of ["en", "ja"] as const) {
     await expect(renamed).toContainText("Stretch");
     await expect(name).toBeHidden();
 
-    // A template goes straight to the same screen.
+    // A template first shows every step and timer, then opens the same editor.
     await button(template.name).click();
+    await expect(heading(template.name)).toBeVisible();
+    await expect(page.getByLabel(`${t.step} 3`, { exact: true })).toHaveCount(0);
+    await expect(button(t.useTemplate)).toBeVisible();
+    await button(t.useTemplate).click();
     await expect(heading(t.add)).toBeVisible();
     await expect(name).toHaveValue(template.name);
     await expect(page.getByLabel(`${t.step} 3`, { exact: true })).toHaveValue(
@@ -72,6 +76,7 @@ for (const language of ["en", "ja"] as const) {
 
     // Creating from a template saves it and returns to the new card.
     await button(template.name).click();
+    await button(t.useTemplate).click();
     await button(t.save).click();
     await expect(page.getByRole("article")).toHaveCount(3);
     const created = page.getByRole("article").last();
