@@ -42,18 +42,21 @@ describe("G2 active layout", () => {
 
   it.each(cases)("keeps auxiliary lines at fixed positions (%s)", (_, snapshot) => {
     const text = lines(snapshot);
+    expect(text).toHaveLength(9);
     expect(text[2]).toBe("");
-    expect(text[3].startsWith("1/2")).toBe(true);
-    expect(text[4]).toBe(snapshot.active?.routine.name);
-    expect(text[5]).toBe("");
-    expect(text[6]).toMatch(/Tap to complete|タップで完了/);
-    expect(text[7]).toMatch(/Scroll down: pause|下へスクロール：中断/);
+    expect(text[3]).toBe("1/2");
+    expect(text[3]).not.toMatch(/\d{2}:\d{2}/);
+    expect(text[4]).toBe(snapshot.active?.routine.steps[0].seconds === null ? "" : "01:00");
+    expect(text[5]).toBe(snapshot.active?.routine.name);
+    expect(text[6]).toBe("");
+    expect(text[7]).toMatch(/Tap to complete|タップで完了/);
+    expect(text[8]).toMatch(/Scroll down: pause|下へスクロール：中断/);
   });
 
   it.each(cases)("fits every line inside the container (%s)", (_, snapshot) => {
     const text = lines(snapshot);
     for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
-    expect(text).toHaveLength(8);
+    expect(text).toHaveLength(9);
   });
 
   it("wraps a long English title on a space without splitting a word", () => {
@@ -100,22 +103,88 @@ describe("G2 active layout", () => {
     for (const line of text) expect(g2TextUnits(line)).toBeLessThanOrEqual(G2_LINE_UNITS);
   });
 
-  it("keeps the timer and the time-up message on the auxiliary line", () => {
-    const snapshot = active(make("Morning", "Drink water", 60), "en");
-    const running = lines(snapshot, 0);
-    expect(running[3]).toBe("1/2   ·   01:00");
-    expect(running[6]).toBe("Tap to complete");
-    expect(running[7]).toBe("Scroll down: pause");
-    const expired = lines(snapshot, 60000);
-    expect(expired[3]).toBe("1/2   ·   00:00   ·   Time is up");
-    expect(expired.slice(0, 2)).toEqual(running.slice(0, 2));
-    const paused = lines(
-      transition(snapshot, { type: "togglePause", expected: { id: "a1", revision: 0 } }, 5000),
-    );
-    expect(paused[3]).toBe("1/2   ·   00:55");
-    expect(paused[6]).toBe("Paused · Tap to resume");
-    expect(paused[7]).toBe("Scroll down: resume");
-    expect(paused.slice(0, 2)).toEqual(running.slice(0, 2));
+  it.each([
+    [
+      "en",
+      "Morning",
+      "Drink water",
+      "Time is up",
+      "Tap to complete",
+      "Scroll down: pause",
+      "Paused · Tap to resume",
+      "Scroll down: resume",
+    ],
+    [
+      "ja",
+      "朝の準備",
+      "水を飲む",
+      "時間です",
+      "タップで完了",
+      "下へスクロール：中断",
+      "中断中 · タップで再開",
+      "下へスクロール：再開",
+    ],
+  ] as const)(
+    "shows the remaining time on its own line and waits for a tap at 00:00 (%s)",
+    (language, name, step, timeUp, tapHint, pauseHint, pausedHint, resumeHint) => {
+      const snapshot = active(make(name, step, 60), language);
+      const initial = lines(snapshot, 0);
+      expect(initial).toHaveLength(9);
+      expect(initial[3]).toBe("1/2");
+      expect(initial[4]).toBe("01:00");
+      expect(initial[7]).toBe(tapHint);
+      expect(initial[8]).toBe(pauseHint);
+
+      const ticked = lines(snapshot, 1000);
+      expect(ticked[4]).toBe("00:59");
+      expect(ticked.filter((_, index) => index !== 4)).toEqual(
+        initial.filter((_, index) => index !== 4),
+      );
+
+      const expired = lines(snapshot, 60000);
+      expect(expired[4]).toBe(`00:00   ·   ${timeUp}`);
+      expect(expired[7]).toBe(tapHint);
+      expect(expired[8]).toBe(pauseHint);
+      expect(expired.filter((_, index) => index !== 4)).toEqual(
+        initial.filter((_, index) => index !== 4),
+      );
+      expect(g2TextUnits(expired[4])).toBeLessThanOrEqual(G2_LINE_UNITS);
+      // Reaching 00:00 does not advance the session; the tap is still required.
+      expect(snapshot.active?.index).toBe(0);
+      expect(snapshot.history).toHaveLength(0);
+
+      const paused = lines(
+        transition(snapshot, { type: "togglePause", expected: { id: "a1", revision: 0 } }, 5000),
+      );
+      expect(paused).toHaveLength(9);
+      expect(paused[4]).toBe("00:55");
+      expect(paused[7]).toBe(pausedHint);
+      expect(paused[8]).toBe(resumeHint);
+      expect(paused.filter((_, index) => index !== 4 && index !== 7 && index !== 8)).toEqual(
+        initial.filter((_, index) => index !== 4 && index !== 7 && index !== 8),
+      );
+    },
+  );
+
+  it("never mixes the timer into the title, progress, routine or hint lines", () => {
+    for (const language of ["en", "ja"] as const) {
+      const snapshot = active(make("Morning", "Drink water", 60), language);
+      const text = lines(snapshot, 0);
+      expect(text[3]).toBe("1/2");
+      expect(text[4]).toBe("01:00");
+      expect(text.some((line, index) => index !== 4 && /\d{2}:\d{2}/.test(line))).toBe(false);
+    }
+  });
+
+  it("keeps the timer slot blank without shifting lines for an untimed step", () => {
+    const snapshot = active(make("Morning", "Drink water", null), "en");
+    const initial = lines(snapshot, 0);
+    expect(initial).toHaveLength(9);
+    expect(initial[3]).toBe("1/2");
+    expect(initial[4]).toBe("");
+    expect(initial[5]).toBe("Morning");
+    expect(initial[7]).toBe("Tap to complete");
+    expect(initial[8]).toBe("Scroll down: pause");
   });
 
   it("leaves the idle selection screen unchanged", () => {
@@ -163,7 +232,7 @@ describe("G2 input hints", () => {
       expect(glassesText(idle, 0, 0).split("\n").slice(5, 7)).toEqual(hints[language].idle);
 
       const running = active(routine, language);
-      expect(lines(running).slice(6)).toEqual(hints[language].running);
+      expect(lines(running).slice(7)).toEqual(hints[language].running);
       expect(lines(running).join("\n")).not.toMatch(/resume|再開/);
 
       const paused = transition(
@@ -171,7 +240,7 @@ describe("G2 input hints", () => {
         { type: "togglePause", expected: { id: "a1", revision: 0 } },
         0,
       );
-      expect(lines(paused).slice(6)).toEqual(hints[language].paused);
+      expect(lines(paused).slice(7)).toEqual(hints[language].paused);
       expect(paused.active?.status).toBe("paused");
     },
   );

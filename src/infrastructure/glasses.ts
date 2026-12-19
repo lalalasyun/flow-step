@@ -31,7 +31,7 @@ export function formatRemaining(ms: number | null) {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 
-// The page is 576×288 with 8px padding: about ten 28px lines across 560px.
+// The page is 576×288 with 8px padding: about nine 28px lines across 560px.
 // Widths are estimated from the simulator framebuffer (17.7px per full-width
 // glyph, ~8.2px per half-width glyph) so a line stays inside the container.
 export const G2_LINE_UNITS = 54;
@@ -121,19 +121,23 @@ export function glassesText(s: Snapshot, selected: number, now: number): string 
   const a = s.active;
   if (a) {
     // The current action owns the first two lines and never moves. Progress,
-    // routine name and hints follow as secondary information.
+    // remaining time, routine name and hints stay on fixed lines, so timer
+    // updates and the time-up message never reflow the lines around them.
     const paused = a.status === "paused";
     const title = stepTitleLines(a.routine.steps[a.index].title);
     const time = formatRemaining(remaining(a, now));
-    const meta = [`${a.index + 1}/${a.routine.steps.length}`, time]
-      .concat(time === "00:00" ? [ja ? "時間です" : "Time is up"] : [])
-      .filter(Boolean)
-      .join("   ·   ");
+    const timer =
+      time === ""
+        ? ""
+        : time === "00:00"
+          ? `${time}   ·   ${ja ? "時間です" : "Time is up"}`
+          : time;
     return [
       title[0] ?? "",
       title[1] ?? "",
       "",
-      meta,
+      `${a.index + 1}/${a.routine.steps.length}`,
+      timer,
       shorten(a.routine.name, 24),
       "",
       paused

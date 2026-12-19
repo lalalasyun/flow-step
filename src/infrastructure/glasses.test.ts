@@ -167,6 +167,26 @@ describe("glasses runtime regression", () => {
     }
   });
 
+  it("waits for a tap after 00:00 and then completes the step", async () => {
+    const h = await harness(true);
+    try {
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(h.lastText()).toContain("00:00   ·   Time is up");
+      expect(h.lastText()).toContain("Tap to complete");
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(h.controller.getSnapshot().active?.index).toBe(0);
+      expect(h.controller.getSnapshot().history).toHaveLength(0);
+      h.emit({ sysEvent: { eventSource: 2 } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.controller.getSnapshot().active?.index).toBe(1);
+      expect(h.lastText()).toContain("Finish");
+      expect(h.lastText()).not.toContain("Time is up");
+      expect(h.lastText()).toContain("Tap to complete");
+    } finally {
+      h.detach();
+    }
+  });
+
   it.each(["false", "reject"])(
     "allows retry after shutdown returns %s without rebuilding",
     async (result) => {
