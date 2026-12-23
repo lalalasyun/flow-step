@@ -2,9 +2,12 @@
   "package_id": "uk.lalalasyun.flowstep",
   "edition": "202601",
   "name": "FlowStep",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [],
-  "supported_languages": ["en", "ja"]
+  "supported_languages": [
+    "en",
+    "ja"
+  ]
 }
