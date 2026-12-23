@@ -11,6 +11,9 @@ import type { copy } from "./i18n";
 const field = "w-full rounded-lg border border-border bg-white px-3 py-2.5 text-base";
 const presetSeconds = [30, 60, 180, 300, 1500] as const;
 export const ROUTINE_EDITOR_FORM_ID = "routine-editor-form";
+const DEFAULT_TIMER_SECONDS = 60;
+
+type TimerInputState = { enabled: boolean; lastFields: TimerInputFields };
 
 function describeIssue(issue: SmartPasteIssue, t: (typeof copy)[keyof typeof copy]) {
   switch (issue.kind) {
@@ -58,6 +61,7 @@ export function RoutineEditor({
   const draftSeconds = useRef<Record<string, number | null>>(
     Object.fromEntries(draft.steps.map((step) => [step.id, step.seconds])),
   );
+  const [timerInputs, setTimerInputs] = useState<Record<string, TimerInputState>>({});
   useEffect(() => {
     const ids = new Set(draft.steps.map((step) => step.id));
     setTimerFields((current) => {
@@ -85,6 +89,17 @@ export function RoutineEditor({
       }
       return changed ? next : current;
     });
+    setTimerInputs((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const id of Object.keys(next)) {
+        if (!ids.has(id)) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
     draftSeconds.current = Object.fromEntries(draft.steps.map((step) => [step.id, step.seconds]));
   }, [draft.steps]);
   const preview = useMemo(() => parseSmartPaste(smartPasteText), [smartPasteText]);
@@ -100,6 +115,7 @@ export function RoutineEditor({
     setTimerFields(
       Object.fromEntries(steps.map((step) => [step.id, formatTimerFields(step.seconds)])),
     );
+    setTimerInputs({});
     draftSeconds.current = Object.fromEntries(steps.map((step) => [step.id, step.seconds]));
     onChange({
       ...draft,
@@ -114,6 +130,45 @@ export function RoutineEditor({
       ...draft,
       steps: draft.steps.map((step, i) => (i === index ? { ...step, ...change } : step)),
     });
+  const timerFor = (step: Routine["steps"][number]): TimerInputState =>
+    timerInputs[step.id] ?? {
+      enabled: step.seconds !== null,
+      lastFields: formatTimerFields(step.seconds),
+    };
+  const setTimerEnabled = (index: number, enabled: boolean) => {
+    const step = draft.steps[index];
+    const current = timerFor(step);
+    if (!enabled) {
+      const fields = timerFields[step.id] ?? formatTimerFields(step.seconds);
+      const parsed = parseTimerFields(fields.minutes, fields.seconds);
+      const lastFields = parsed.ok && parsed.seconds !== null ? fields : current.lastFields;
+      setTimerInputs((inputs) => ({
+        ...inputs,
+        [step.id]: { enabled: false, lastFields },
+      }));
+      setTimerFields((currentFields) => ({
+        ...currentFields,
+        [step.id]: formatTimerFields(null),
+      }));
+      draftSeconds.current[step.id] = null;
+      if (step.seconds !== null) updateStep(index, { seconds: null });
+      return;
+    }
+    const restored = parseTimerFields(current.lastFields.minutes, current.lastFields.seconds);
+    const fields =
+      restored.ok && restored.seconds !== null
+        ? current.lastFields
+        : formatTimerFields(DEFAULT_TIMER_SECONDS);
+    const seconds =
+      restored.ok && restored.seconds !== null ? restored.seconds : DEFAULT_TIMER_SECONDS;
+    setTimerInputs((inputs) => ({
+      ...inputs,
+      [step.id]: { enabled: true, lastFields: fields },
+    }));
+    setTimerFields((currentFields) => ({ ...currentFields, [step.id]: fields }));
+    draftSeconds.current[step.id] = seconds;
+    if (step.seconds !== seconds) updateStep(index, { seconds });
+  };
   const updateTimerField = (
     index: number,
     step: Routine["steps"][number],
@@ -123,13 +178,32 @@ export function RoutineEditor({
     const current = timerFields[step.id] ?? formatTimerFields(step.seconds);
     const next = { ...current, [fieldName]: value };
     setTimerFields((fields) => ({ ...fields, [step.id]: next }));
+    const previous = timerFor(step);
     const parsed = parseTimerFields(next.minutes, next.seconds);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      setTimerInputs((inputs) => ({
+        ...inputs,
+        [step.id]: { enabled: true, lastFields: previous.lastFields },
+      }));
+      return;
+    }
+    setTimerInputs((inputs) => ({
+      ...inputs,
+      [step.id]: {
+        enabled: true,
+        lastFields: parsed.seconds === null ? previous.lastFields : next,
+      },
+    }));
     draftSeconds.current[step.id] = parsed.seconds;
     if (parsed.seconds !== step.seconds) updateStep(index, { seconds: parsed.seconds });
   };
   const applyTimerPreset = (index: number, step: Routine["steps"][number], seconds: number) => {
-    setTimerFields((fields) => ({ ...fields, [step.id]: formatTimerFields(seconds) }));
+    const fields = formatTimerFields(seconds);
+    setTimerFields((current) => ({ ...current, [step.id]: fields }));
+    setTimerInputs((inputs) => ({
+      ...inputs,
+      [step.id]: { enabled: true, lastFields: fields },
+    }));
     draftSeconds.current[step.id] = seconds;
     updateStep(index, { seconds });
   };
@@ -262,7 +336,8 @@ export function RoutineEditor({
             e.preventDefault();
             const invalid = draft.steps.find((step) => {
               const fields = timerFields[step.id] ?? formatTimerFields(step.seconds);
-              return !parseTimerFields(fields.minutes, fields.seconds).ok;
+              const parsed = parseTimerFields(fields.minutes, fields.seconds);
+              return !parsed.ok || (timerFor(step).enabled && parsed.seconds === null);
             });
             if (invalid) {
               const fields = timerFields[invalid.id] ?? formatTimerFields(invalid.seconds);
@@ -303,60 +378,85 @@ export function RoutineEditor({
             ))}
           </datalist>
           <G2LivePreview draft={draft} language={language} t={t} />
-          {draft.steps.map((s, i) => (
-            <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
-              <label className="block text-sm">
-                {t.step} {i + 1}
-                <input
-                  className={field}
-                  required
-                  maxLength={60}
-                  value={s.title}
-                  onChange={(e) => updateStep(i, { title: e.target.value })}
-                />
-              </label>
-              <TimerInput
-                stepId={s.id}
-                fields={timerFields[s.id] ?? formatTimerFields(s.seconds)}
-                t={t}
-                onChange={(fieldName, value) => updateTimerField(i, s, fieldName, value)}
-              />
-              <div className="flex flex-wrap gap-1" role="group" aria-label={t.timerPresets}>
-                {presetSeconds.map((seconds) => (
-                  <Button
-                    key={seconds}
-                    variant={s.seconds === seconds ? "default" : "outline"}
-                    aria-pressed={s.seconds === seconds}
-                    className="px-3"
-                    onClick={() => applyTimerPreset(i, s, seconds)}
+          {draft.steps.map((s, i) => {
+            const timer = timerFor(s);
+            return (
+              <div className="space-y-2 rounded-xl bg-muted p-3" key={s.id}>
+                <label className="block text-sm">
+                  {t.step} {i + 1}
+                  <input
+                    className={field}
+                    required
+                    maxLength={60}
+                    value={s.title}
+                    onChange={(e) => updateStep(i, { title: e.target.value })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={timer.enabled}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  onClick={() => setTimerEnabled(i, !timer.enabled)}
+                >
+                  {t.timer}
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${timer.enabled ? "bg-primary" : "bg-border"}`}
                   >
-                    {t.timerPresetLabel(seconds)}
+                    <span
+                      className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${timer.enabled ? "translate-x-5" : "translate-x-0"}`}
+                    />
+                  </span>
+                </button>
+                {timer.enabled && (
+                  <>
+                    <TimerInput
+                      stepId={s.id}
+                      fields={timerFields[s.id] ?? formatTimerFields(s.seconds)}
+                      t={t}
+                      required
+                      onChange={(fieldName, value) => updateTimerField(i, s, fieldName, value)}
+                    />
+                    <div className="flex flex-wrap gap-1" role="group" aria-label={t.timerPresets}>
+                      {presetSeconds.map((seconds) => (
+                        <Button
+                          key={seconds}
+                          variant={s.seconds === seconds ? "default" : "outline"}
+                          aria-pressed={s.seconds === seconds}
+                          className="px-3"
+                          onClick={() => applyTimerPreset(i, s, seconds)}
+                        >
+                          {t.timerPresetLabel(seconds)}
+                        </Button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <div className="flex flex-wrap gap-1">
+                  <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
+                    {t.moveUp}
                   </Button>
-                ))}
+                  <Button
+                    variant="outline"
+                    disabled={i === draft.steps.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    {t.moveDown}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={draft.steps.length === 1}
+                    onClick={() =>
+                      onChange({ ...draft, steps: draft.steps.filter((_, j) => i !== j) })
+                    }
+                  >
+                    {t.remove}
+                  </Button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1">
-                <Button variant="outline" disabled={i === 0} onClick={() => move(i, -1)}>
-                  {t.moveUp}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={i === draft.steps.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  {t.moveDown}
-                </Button>
-                <Button
-                  variant="ghost"
-                  disabled={draft.steps.length === 1}
-                  onClick={() =>
-                    onChange({ ...draft, steps: draft.steps.filter((_, j) => i !== j) })
-                  }
-                >
-                  {t.remove}
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
           <Button
             variant="outline"
             disabled={draft.steps.length >= 20}

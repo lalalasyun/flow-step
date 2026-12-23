@@ -27,11 +27,16 @@ for (const language of ["en", "ja"] as const) {
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const minutes = page.getByLabel(t.minutes, { exact: true });
     const seconds = page.getByLabel(t.seconds, { exact: true });
+    const switches = page.getByRole("switch", { name: t.timer, exact: true });
 
-    // New routine (tap 1) then 25 min (tap 2) sets a 25 minute timer.
+    // New routine starts untimed; enabling the timer reveals presets and a valid default.
     await button(t.add).click();
     const groups = page.getByRole("group", { name: t.timerPresets });
+    await expect(groups).toHaveCount(0);
+    await switches.first().click();
     await expect(groups).toHaveCount(1);
+    await expect(minutes.nth(0)).toHaveValue("1");
+    await expect(seconds.nth(0)).toHaveValue("00");
     const firstPresets = groups.first();
     for (const preset of presets) {
       const presetButton = firstPresets.getByRole("button", {
@@ -79,14 +84,20 @@ for (const language of ["en", "ja"] as const) {
     await expect(minutes.nth(0)).toHaveValue("25");
     await expect(seconds.nth(0)).toHaveValue("00");
 
-    // Presets apply only to their own step.
+    // Presets apply only to their own step once its timer is enabled.
     await button(t.addStep).click();
     await page.getByLabel(`${t.step} 2`, { exact: true }).fill(secondTitle);
+    await expect(groups).toHaveCount(1);
+    await switches.nth(1).click();
     await expect(groups).toHaveCount(2);
     const secondPresets = groups.last();
-    await expect(minutes.nth(1)).toHaveValue("");
-    await expect(seconds.nth(1)).toHaveValue("");
+    await expect(minutes.nth(1)).toHaveValue("1");
+    await expect(seconds.nth(1)).toHaveValue("00");
     await secondPresets.getByRole("button", { name: presets[2][language], exact: true }).click();
+    await expect(minutes.nth(1)).toHaveValue("3");
+    await expect(seconds.nth(1)).toHaveValue("00");
+    await switches.nth(1).click();
+    await switches.nth(1).click();
     await expect(minutes.nth(1)).toHaveValue("3");
     await expect(seconds.nth(1)).toHaveValue("00");
     await expect(minutes.nth(0)).toHaveValue("25");

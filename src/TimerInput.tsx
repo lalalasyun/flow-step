@@ -22,16 +22,18 @@ export function TimerInput({
   stepId,
   fields,
   t,
+  required = false,
   onChange,
 }: {
   stepId: string;
   fields: TimerInputFields;
   t: Copy;
+  required?: boolean;
   onChange: (fieldName: keyof TimerInputFields, value: string) => void;
 }) {
   const parsed = parseTimerFields(fields.minutes, fields.seconds);
   const errorId = `timer-error-${stepId}`;
-  const invalid = !parsed.ok;
+  const invalid = !parsed.ok || (required && parsed.seconds === null);
 
   return (
     <fieldset className="min-w-0 space-y-1">
@@ -66,17 +68,19 @@ export function TimerInput({
           />
         </label>
       </div>
-      {invalid ? (
+      {!parsed.ok ? (
         <p id={errorId} role="alert" className="text-sm text-destructive">
           {timerErrorMessage(parsed.error, t)}
         </p>
-      ) : (
-        parsed.seconds !== null && (
-          <p className="text-xs tabular-nums text-muted-foreground">
-            {t.timerEquivalent(parsed.seconds)}
-          </p>
-        )
-      )}
+      ) : required && parsed.seconds === null ? (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          {t.timerZero}
+        </p>
+      ) : parsed.seconds !== null ? (
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {t.timerEquivalent(parsed.seconds)}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
